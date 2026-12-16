@@ -1,0 +1,108 @@
+# Community Website + PWA
+
+A low-cost, installable web app + PWA for a ~500–600 member community.
+Members sign in with email; new accounts are **approved by an admin** (spam-free).
+Admins publish news/events (headline, image, description) with optional **polls** and **RSVPs**.
+
+**Stack:** React + Vite + Tailwind CSS · Supabase (Postgres, Auth, Storage, RLS) · Vercel (hosting) · installable PWA.
+**Cost:** ~$0/month (free tiers) + ~$15/year for a custom domain.
+
+---
+
+## Features
+- 🔐 Email + password auth, `pending → approved` gate, ban/demote from the dashboard
+- 📰 Admin-only news & events feed with image upload
+- 📊 Polls (single or multi-choice, one-vote-per-user, live tally, optional auto-close)
+- ✅ RSVP (yes / maybe / no, changeable, live counts)
+- 📲 Installable PWA (home-screen icon, offline shell) + About/centre page
+- 🔒 All authorization enforced in Postgres via Row Level Security — nothing sensitive in the client
+
+---
+
+## 1. Local development
+
+> Requires **Node.js 18+**.
+
+```bash
+# 1) Install dependencies
+npm install
+
+# 2) Create your .env from the example
+cp .env.example .env        # (Windows: copy .env.example .env)
+
+# 3) Start the dev server
+npm run dev
+```
+
+Fill in `.env` with your Supabase **URL** and **anon key**
+(Supabase Dashboard → Project Settings → API).
+
+---
+
+## 2. Set up Supabase (free tier)
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. Open the **SQL Editor** and run the two migration files **in order**:
+   - `supabase/migrations/0001_schema.sql`
+   - `supabase/migrations/0002_rls_storage.sql`
+   (These create the tables, RLS policies, triggers and the `post-images` bucket.)
+3. Make **yourself** an admin (you can't approve yourself):
+
+   ```sql
+   update public.profiles
+   set role = 'admin', status = 'approved'
+   where email = 'YOUR_EMAIL@example.com';
+   ```
+4. (Recommended) Auth settings → keep **Enable Email Confirmations** on for an extra anti-spam layer.
+5. Note your project's **URL** and **anon public key** into `.env`.
+
+> **Free-tier gotcha:** Supabase pauses a project after ~1 week of inactivity.
+> The app's regular use keeps it awake; if you expect idle weeks, set a
+> [site ping](https://supabase.com/docs/guides/platform/limits#project-pause) or a cron that
+> hits your deployed site.
+
+---
+
+## 3. Make it yours
+
+- **Community name:** set `VITE_COMMUNITY_NAME` in `.env` (also used for the PWA manifest),
+  or update `src/lib/config.js`.
+- **Branding/About text:** edit `src/lib/config.js` (address, temple hours, contacts).
+- **Favicon / app icon:** replace `public/icon.svg`.
+
+---
+
+## 4. Deploy (Vercel — free)
+
+1. Push this folder to a GitHub repository.
+2. In Vercel: **Import Project** → framework preset **Vite**.
+3. Add environment variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_COMMUNITY_NAME`.
+4. Deploy. (SPA routing is handled by the included `vercel.json`.)
+5. Point your ~$15/yr domain at Vercel when you have one.
+
+Install the PWA by opening the site → browser menu → **Install app** / **Add to Home Screen**.
+
+---
+
+## Project structure
+
+```
+src/
+  components/     UI: Navbar, PostCard, PollWidget, RsvpWidget, PostForm, tables, guards
+  pages/          Home, Login, Signup, PendingApproval, AdminDashboard, NewPost, EditPost, About
+  context/        AuthContext (session + profile)
+  lib/            supabase client, site config
+supabase/migrations/   SQL: schema, RLS, storage  (run these in the SQL editor)
+```
+
+## Data model
+- `profiles` — user + `role` (admin/member) + `status` (pending/approved/banned)
+- `posts` — headline, description, image, event date/location, poll & RSVP flags
+- `poll_votes` — one row per (post, user, option); single-choice enforced by clearing prior votes
+- `rsvps` — one row per (post, user) with answer yes/no/maybe
+
+---
+
+## Roadmap (deferred)
+Gujarati localization (all copy is centralized in `config.js` + components), hall-booking,
+photo gallery, Capacitor app-store listing.

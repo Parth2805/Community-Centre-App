@@ -1,0 +1,101 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { supabase } from '../lib/supabase.js'
+import { useAuth } from '../context/AuthContext.jsx'
+import Spinner from '../components/Spinner.jsx'
+import MembersTable from '../components/MembersTable.jsx'
+import PostsTable from '../components/PostsTable.jsx'
+
+export default function AdminDashboard() {
+  const { user } = useAuth()
+  const [tab, setTab] = useState('members')
+  const [members, setMembers] = useState(null)
+  const [posts, setPosts] = useState(null)
+  const [error, setError] = useState(null)
+  const [busyId, setBusyId] = useState(null)
+
+  const loadMembers = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .order('status', { ascending: true })
+      .order('created_at', { ascending: false })
+    if (error) setError(error.message)
+    else setMembers(data || [])
+  }, [])
+
+  const loadPosts = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('posts')
+      .select('*, profiles!posts_created_by_fkey(full_name)')
+      .order('created_at', { ascending: false })
+    if (error) setError(error.message)
+    else setPosts(data || [])
+  }, [])
+
+  useEffect(() => {
+    loadMembers()
+    loadPosts()
+  }, [loadMembers, loadPosts])
+
+  async function updateMember(row, patch) {
+    setBusyId(row.id)
+    const { error } = await supabase.from('profiles').update(patch).eq('id', row.id)
+    setBusyId(null)
+    if (error) setError(error.message)
+    else loadMembers()
+  }
+
+  async function deletePost(row) {
+    setBusyId('post-' + row.id)
+    const { error } = await supabase.from('posts').delete().eq('id', row.id)
+    setBusyId(null)
+    if (error) setError(error.message)
+    else loadPosts()
+  }
+
+  const tabBtn = (name) =>
+    `flex-1 rounded-md px-3 py-2 ${tab === name ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500'}`
+
+  return (
+    <div className="mx-auto max-w-4xl px-4 py-8">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Admin</h1>
+          <p className="text-sm text-slate-500">Approve members and manage posts.</p>
+        </div>
+        <Link
+          to="/admin/new"
+          className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+        >
+          + New Post
+        </Link>
+      </div>
+
+      <div className="mb-5 flex gap-1 rounded-lg bg-slate-100 p-1 text-sm font-medium">
+        <button onClick={() => setTab('members')} className={tabBtn('members')}>
+          Members
+        </button>
+        <button onClick={() => setTab('posts')} className={tabBtn('posts')}>
+          Posts
+        </button>
+      </div>
+
+      {error && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+
+      {tab === 'members' &&
+        (members ? (
+          <MembersTable members={members} currentUserId={user.id} busyId={busyId} onUpdate={updateMember} />
+        ) : (
+          <Spinner label="Loading members…" />
+        ))}
+
+      {tab === 'posts' &&
+        (posts ? (
+          <PostsTable posts={posts} busyId={busyId} onDelete={deletePost} />
+        ) : (
+          <Spinner label="Loading posts…" />
+        ))}
+    </div>
+  )
+}

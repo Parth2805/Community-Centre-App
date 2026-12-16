@@ -1,0 +1,134 @@
+import { useCallback, useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase.js'
+import { useAuth } from '../context/AuthContext.jsx'
+import { isPast } from '../utils/format.js'
+
+// A single-choice or multi-choice poll. Enforces one-vote-per-user for
+// single-choice by clearing the user's previous votes before casting a new one.
+export default function PollWidget({ post }) {
+  const { profile } = useAuth()
+  const [votes, setVotes] = useState([])
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+
+  const options = post.poll_options || []
+  const closed = isPast(post.poll_closes_at)
+  const canVote = !closed && profile?.status === 'approved'
+
+  const load = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('poll_votes')
+      .select('option, user_id')
+      .eq('post_id', post.id)
+    if (error) setError(error.message)
+    else setVotes(data || [])
+  }, [post.id])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const counts = options.reduce((acc, opt) => {
+    acc[opt] = votes.filter((v) => v.option === opt).length
+    return acc
+  }, {})
+  const total = Object.values(counts).reduce((a, b) => a + b, 0)
+  const myVotes = votes.filter((v) => v.user_id === profile?.id).map((v) => v.option)
+
+  async function vote(option) {
+    if (!canVote) return
+    setBusy(true)
+    setError(null)
+    try {
+      if (post.poll_is_multi) {
+        // Toggle this option on/off.
+        const existing = votes.find((v) => v.option === option && v.user_id === profile.id)
+        if (existing) {
+          await supabase
+            .from('poll_votes')
+            .delete()
+            .eq('post_id', post.id)
+            .eq('option', option)
+            .eq('user_id', profile.id)
+        } else {
+          await supabase
+            .from('poll_votes')
+            .insert({ post_id: post.id, option, user_id: profile.id })
+        }
+      } else {
+        // Single choice: replace whatever I had with this option.
+        await supabase
+          .from('poll_votes')
+          .delete()
+          .eq('post_id', post.id)
+          .eq('user_id', profile.id)
+        await supabase.from('poll_votes').insert({ post_id: post.id, option, user_id: profile.id })
+      }
+      await load()
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+      <div className="mb-2 flex items-center justify-between">
+        <h4 className="text-sm font-semibold text-slate-700">
+          {post.poll_is_multi ? 'Poll (select all that apply)' : 'Poll'}
+        </h4>
+        <span className="text-xs text-slate-500">
+          {total} vote{total === 1 ? '' : 's'}
+        </span>
+      </div>
+
+      <div className="space-y-2">
+        {options.map((opt) => {
+          const selected = myVotes.includes(opt)
+          const pct = total ? Math.round((counts[opt] / total) * 100) : 0
+          return (
+            <button
+              key={opt}
+              type="button"
+              disabled={!canVote || busy}
+              onClick={() => vote(opt)}
+              className={`relative w-full overflow-hidden rounded-lg border px-3 py-2 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                selected
+                  ? 'border-orange-500 bg-orange-50 text-orange-900'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <span
+                className="absolute inset-y-0 left-0 bg-orange-100"
+                style={{ width: `${pct}%` }}
+                aria-hidden
+              />
+              <span className="relative flex items-center justify-between">
+                <span>
+                  {post.poll_is_multi && (
+                    <span className="mr-2 inline-block h-4 w-4 rounded border border-slate-300 align-middle" />
+                  )}
+                  {!post.poll_is_multi && (
+                    <span
+                      className={`mr-2 inline-block h-4 w-4 rounded-full border align-middle ${
+                        selected ? 'border-orange-600' : 'border-slate-300'
+                      }`}
+                    >
+                      {selected && <span className="block h-2 w-2 translate-x-[2px] translate-y-[2px] rounded-full bg-orange-600" />}
+                    </span>
+                  )}
+                  {opt}
+                </span>
+                <span className="font-medium text-slate-500">{pct}%</span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+
+      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      {closed && <p className="mt-2 text-xs text-slate-500">This poll is closed.</p>}
+    </div>
+  )
+}

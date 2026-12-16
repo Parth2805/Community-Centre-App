@@ -1,0 +1,48 @@
+import { useEffect } from 'react'
+import { Routes, Route } from 'react-router-dom'
+import { CONFIG } from './lib/config.js'
+import Navbar from './components/Navbar.jsx'
+import Footer from './components/Footer.jsx'
+import { RequireAuth, RequireAdmin } from './components/guards.jsx'
+import Home from './pages/Home.jsx'
+import About from './pages/About.jsx'
+import Login from './pages/Login.jsx'
+import Signup from './pages/Signup.jsx'
+import PendingApproval from './pages/PendingApproval.jsx'
+import AdminDashboard from './pages/AdminDashboard.jsx'
+import NewPost from './pages/NewPost.jsx'
+import EditPost from './pages/EditPost.jsx'
+import NotFound from './pages/NotFound.jsx'
+
+export default function App() {
+  // Keep the browser tab title in sync with the configured community name.
+  useEffect(() => {
+    document.title = CONFIG.COMMUNITY_NAME
+  }, [])
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+      <Navbar />
+      <main className="flex-1">
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route path="/pending" element={<PendingApproval />} />
+
+          <Route element={<RequireAuth />}>
+            <Route element={<RequireAdmin />}>
+              <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/admin/new" element={<NewPost />} />
+              <Route path="/admin/edit/:id" element={<EditPost />} />
+            </Route>
+          </Route>
+
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </main>
+      <Footer />
+    </div>
+  )
+}

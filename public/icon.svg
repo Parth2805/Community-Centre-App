@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Community emblem">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f97316"/>
+      <stop offset="1" stop-color="#7c2d12"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#g)"/>
+  <g fill="#fff7ed">
+    <!-- finial -->
+    <path d="M256 92c9 0 15 7 15 16v16h-30v-16c0-9 6-16 15-16z"/>
+    <!-- dome -->
+    <path d="M256 150c62 0 100 42 100 100v34H156v-34c0-58 38-100 100-100z"/>
+    <!-- roof band -->
+    <rect x="148" y="292" width="216" height="26"/>
+    <!-- body -->
+    <rect x="176" y="318" width="160" height="120"/>
+    <!-- base -->
+    <rect x="120" y="438" width="272" height="22"/>
+  </g>
+  <!-- door -->
+  <rect x="234" y="352" width="44" height="86" fill="#f97316"/>
+</svg>
