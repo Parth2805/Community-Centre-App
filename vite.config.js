@@ -12,6 +12,12 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
+      // Custom service worker (src/sw.js) — needed so we can handle
+      // Web Push ('push' / 'notificationclick') for new-post alerts.
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.js',
+      navigateFallback: '/index.html',
       includeAssets: ['icon.svg'],
       manifest: {
         name,
@@ -26,9 +32,8 @@ export default defineConfig({
           { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' },
         ],
       },
-      workbox: {
+      injectManifest: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
-        navigateFallback: '/index.html',
       },
     }),
   ],

@@ -103,6 +103,41 @@ supabase/migrations/   SQL: schema, RLS, storage  (run these in the SQL editor)
 
 ---
 
+## Push notifications (new-post alerts)
+
+Members get a push notification whenever a new post is published (the
+author is excluded). Setup, once only:
+
+1. **Deploy the Edge Function** — Supabase Dashboard → **Edge Functions** →
+   **New** → name it `notify-new-post` → paste
+   `supabase/functions/notify-new-post/index.ts` → **Deploy**.
+2. **Add its secrets** (Function Settings):
+   - `VAPID_PUBLIC` — the value of `VITE_VAPID_PUBLIC` from `.env`
+   - `VAPID_PRIVATE` — the private half of the VAPID key pair (see the
+     generated keys in the chat where this feature was built; keep it out
+     of the repo — never commit it)
+   - `VAPID_SUBJECT` — e.g. `mailto:you@example.com`
+3. **Run the migration** — `supabase/migrations/0007_push_notifications.sql`
+   in the SQL editor, then store the auth token (admin-only `settings` row):
+   ```sql
+   insert into public.settings (key, value)
+   values ('notify_auth_token', '<service_role key>')   -- Project Settings → API
+   on conflict (key) do update set value = excluded.value;
+   ```
+4. **Redeploy the site** (Vercel) and add `VITE_VAPID_PUBLIC` to its env vars
+   (same value as `.env`).
+
+Members are subscribed automatically on their next visit (one browser prompt).
+To test: publish a post from the admin dashboard on a phone that has the app
+installed and notifications allowed — you should get a notification within a
+few seconds. Clicking it opens the post.
+
+> Push only reaches *installed/registered* apps on the device's OS network —
+> Chrome/Edge on Android and desktop, Safari on iOS/macOS. It does not work
+> in private-browsing windows.
+
+---
+
 ## Roadmap (deferred)
 Gujarati localization (all copy is centralized in `config.js` + components), hall-booking,
 photo gallery, Capacitor app-store listing.

@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import { CONFIG } from './lib/config.js'
+import { useAuth } from './context/AuthContext.jsx'
+import { subscribeToPush, unsubscribeFromPush } from './lib/push.js'
 import Navbar from './components/Navbar.jsx'
 import Footer from './components/Footer.jsx'
 import { RequireAuth, RequireAdmin } from './components/guards.jsx'
@@ -20,6 +22,21 @@ export default function App() {
   useEffect(() => {
     document.title = CONFIG.COMMUNITY_NAME
   }, [])
+
+  // Web Push: silently subscribe signed-in approved members so they get a
+  // notification whenever an admin publishes a new post. If the member
+  // revokes permission, clean up their saved subscriptions.
+  const { user, profile, loading } = useAuth()
+  useEffect(() => {
+    if (loading || !user) return
+    if (typeof Notification === 'undefined') return
+    if (Notification.permission === 'denied') {
+      unsubscribeFromPush(user.id).catch(() => {})
+      return
+    }
+    if (profile?.status !== 'approved') return
+    subscribeToPush(user.id).catch(() => {})
+  }, [user, profile?.status, loading])
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
