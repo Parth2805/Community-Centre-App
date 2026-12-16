@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 
 export default function Signup() {
   const { signUp } = useAuth()
+  const navigate = useNavigate()
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -15,10 +16,17 @@ export default function Signup() {
     e.preventDefault()
     setBusy(true)
     setError(null)
-    const { error } = await signUp(fullName, email, password)
+    const { error, data } = await signUp(fullName, email, password)
     setBusy(false)
     if (error) {
       setError(error.message)
+      return
+    }
+    // If email confirmation is disabled, Supabase returns a session here and the
+    // person is already signed in — send them straight to the pending page,
+    // which auto-admits them the moment an admin approves.
+    if (data?.session) {
+      navigate('/', { replace: true })
       return
     }
     setDone(true)
