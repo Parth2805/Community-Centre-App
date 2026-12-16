@@ -5,6 +5,8 @@ import { useAuth } from '../context/AuthContext.jsx'
 import Spinner from '../components/Spinner.jsx'
 import MembersTable from '../components/MembersTable.jsx'
 import PostsTable from '../components/PostsTable.jsx'
+import ApprovalToggle from '../components/ApprovalToggle.jsx'
+import { loadPostStats } from '../lib/postStats.js'
 
 export default function AdminDashboard() {
   const { user } = useAuth()
@@ -29,8 +31,20 @@ export default function AdminDashboard() {
       .from('posts')
       .select('*, profiles!posts_created_by_fkey(full_name)')
       .order('created_at', { ascending: false })
-    if (error) setError(error.message)
-    else setPosts(data || [])
+    if (error) {
+      setError(error.message)
+      return
+    }
+    const list = data || []
+    // Attach per-post engagement stats for the Activity column. If this
+    // fails (e.g. tables missing) the table still renders with empty stats.
+    let stats = {}
+    try {
+      stats = await loadPostStats(list.map((p) => p.id))
+    } catch {
+      stats = {}
+    }
+    setPosts(list.map((p) => ({ ...p, stats: stats[p.id] })))
   }, [])
 
   useEffect(() => {
@@ -79,6 +93,9 @@ export default function AdminDashboard() {
         <button onClick={() => setTab('posts')} className={tabBtn('posts')}>
           Posts
         </button>
+        <button onClick={() => setTab('settings')} className={tabBtn('settings')}>
+          Settings
+        </button>
       </div>
 
       {error && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
@@ -96,6 +113,8 @@ export default function AdminDashboard() {
         ) : (
           <Spinner label="Loading posts…" />
         ))}
+
+      {tab === 'settings' && <ApprovalToggle />}
     </div>
   )
 }
