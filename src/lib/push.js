@@ -4,6 +4,11 @@ import { supabase } from './supabase.js'
 // secret, and it lives in the notify-new-post Edge Function settings).
 const VAPID_PUBLIC = import.meta.env.VITE_VAPID_PUBLIC
 
+// Remembers which VAPID public key created this browser's cached
+// subscription, so a key rotation can be detected and the stale
+// subscription replaced (see subscribeToPush below).
+const VAPID_KEY_STORAGE = 'push_vapid_key'
+
 function urlBase64ToUint8Array(base64String) {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4)
   const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/')
@@ -28,11 +33,19 @@ export async function subscribeToPush(userId) {
   }
 
   let subscription = await registration.pushManager.getSubscription()
+  if (subscription && localStorage.getItem(VAPID_KEY_STORAGE) !== VAPID_PUBLIC) {
+    // A subscription from a previous VAPID key pair is still cached
+    // (e.g. after the server key pair was rotated). The server can no
+    // longer sign pushes for it, so drop it and re-subscribe fresh.
+    await subscription.unsubscribe().catch(() => {})
+    subscription = null
+  }
   if (!subscription) {
     subscription = await registration.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC),
     })
+    localStorage.setItem(VAPID_KEY_STORAGE, VAPID_PUBLIC)
   }
 
   const json = subscription.toJSON()
@@ -63,5 +76,6 @@ export async function unsubscribeFromPush(userId) {
       /* service worker not ready — nothing to unsubscribe locally */
     }
   }
+  localStorage.removeItem(VAPID_KEY_STORAGE)
   await supabase.from('push_subscriptions').delete().eq('user_id', userId)
 }

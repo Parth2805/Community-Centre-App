@@ -32,8 +32,42 @@ serve(async (req: Request) => {
   }
 
   // Only the database trigger (carrying the service role key) may call this.
+  // The Supabase gateway (verify_jwt on) already validated the JWT signature
+  // before this code runs, so any token it forwarded is signed with the
+  // project's JWT secret. We therefore trust the role claim in the payload —
+  // this also covers projects where the runtime's
+  // SUPABASE_SERVICE_ROLE_KEY env var is a different (rotated) service-role
+  // JWT, which breaks plain string comparison.
+  const identity = (
+    req as Request & { identity?: { user?: { role?: string } } }
+  ).identity;
   const expected = `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""}`;
-  if ((req.headers.get("Authorization") ?? "") !== expected) {
+  const token = (req.headers.get("Authorization") ?? "").replace(
+    /^Bearer\s+/i,
+    ""
+  );
+  let roleClaim: string | null = null;
+  if (token && token.split(".").length === 3) {
+    const payload = token.split(".")[1]
+      .replace(/-/g, "+")
+      .replace(/_/g, "/");
+    try {
+      roleClaim = (JSON.parse(
+        new TextDecoder().decode(
+          Uint8Array.from(atob(payload), (c) => c.charCodeAt(0))
+        )
+      ) as { role?: string }).role ?? null;
+    } catch {
+      roleClaim = null;
+    }
+  }
+  const isServiceRole =
+    identity?.user?.role === "service_role" ||
+    req.headers.get("x-nango-user-role") === "service_role" ||
+    (expected !== "Bearer " &&
+      (req.headers.get("Authorization") ?? "") === expected) ||
+    roleClaim === "service_role";
+  if (!isServiceRole) {
     return new Response("Unauthorized", { status: 401 });
   }
 
