@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 
 export default function Signup() {
-  const { signUp } = useAuth()
+  const { signUp, resendConfirmation } = useAuth()
   const navigate = useNavigate()
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
@@ -11,6 +11,14 @@ export default function Signup() {
   const [error, setError] = useState(null)
   const [done, setDone] = useState(false)
   const [busy, setBusy] = useState(false)
+  // null | { busy: true } | { ok: true } | { message }
+  const [resend, setResend] = useState(null)
+
+  async function handleResend() {
+    setResend({ busy: true })
+    const err = await resendConfirmation(email.trim())
+    setResend(err ? { message: err.message } : { ok: true })
+  }
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -29,6 +37,9 @@ export default function Signup() {
       navigate('/', { replace: true })
       return
     }
+    // Remember the email for a one-click resend from the login page if the
+    // confirmation link expires or has already been used.
+    localStorage.setItem('auth_pending_email', email.trim())
     setDone(true)
   }
 
@@ -40,15 +51,34 @@ export default function Signup() {
         </div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">You&apos;re on the list!</h1>
         <p className="mt-3 text-sm text-slate-600">
-          Your account is <strong>pending approval</strong>. An admin will approve it shortly.
-          If email confirmation is enabled, please confirm your email first, then log in.
+          We&apos;ve sent a confirmation link to <strong>{email}</strong>. Click it to confirm,
+          then log in — your account will be <strong>pending approval</strong> until an admin
+          gives it the OK.
         </p>
-        <Link
-          to="/login"
-          className="mt-6 inline-block rounded-lg bg-orange-600 px-5 py-2.5 font-semibold text-white hover:bg-orange-700"
-        >
-          Go to login
-        </Link>
+        <p className="mt-2 text-xs text-slate-500">
+          Heads up: each link works <strong>once</strong> and lasts about an hour, so use the
+          newest email. If a link ever fails, the login page has a one-click resend.
+        </p>
+        {resend?.ok && (
+          <p className="mt-3 text-sm font-medium text-green-700">📬 New link sent — check your inbox!</p>
+        )}
+        {resend?.message && <p className="mt-3 text-xs text-red-600">{resend.message}</p>}
+        <div className="mt-6 flex flex-col items-center gap-2">
+          <Link
+            to="/login"
+            className="inline-block rounded-lg bg-orange-600 px-5 py-2.5 font-semibold text-white hover:bg-orange-700"
+          >
+            Go to login
+          </Link>
+          <button
+            type="button"
+            onClick={handleResend}
+            disabled={resend?.busy}
+            className="text-xs font-semibold text-orange-700 hover:underline disabled:opacity-60"
+          >
+            {resend?.busy ? 'Sending…' : "Didn't get an email? Send it again"}
+          </button>
+        </div>
       </div>
     )
   }

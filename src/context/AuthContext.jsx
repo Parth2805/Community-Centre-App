@@ -52,6 +52,14 @@ export function AuthProvider({ children }) {
     return { error, data }
   }
 
+  const resendConfirmation = async (email) => {
+    // Sends a fresh sign-up confirmation link for an existing, unconfirmed
+    // account. Returns an error if the email isn't registered (or is already
+    // confirmed — in which case the person can simply log in).
+    const { error } = await supabase.auth.resend({ type: 'signup', email })
+    return error
+  }
+
   const signOut = async () => {
     await supabase.auth.signOut()
     setUser(null)
@@ -64,7 +72,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, profile, loading, signIn, signUp, signOut, refreshProfile }}
+      value={{ user, profile, loading, signIn, signUp, signOut, refreshProfile, resendConfirmation }}
     >
       {children}
     </AuthContext.Provider>

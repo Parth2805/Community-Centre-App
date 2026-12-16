@@ -6,6 +6,7 @@ import { subscribeToPush, unsubscribeFromPush } from './lib/push.js'
 import Navbar from './components/Navbar.jsx'
 import Footer from './components/Footer.jsx'
 import { RequireAuth, RequireAdmin } from './components/guards.jsx'
+import AuthRedirectHandler from './components/AuthRedirectHandler.jsx'
 import Home from './pages/Home.jsx'
 import About from './pages/About.jsx'
 import PostDetail from './pages/PostDetail.jsx'
@@ -40,6 +41,9 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+      {/* Catches the fragment Supabase leaves after an email-confirm redirect
+          (dead link → /login notice, good link → session + /pending). */}
+      <AuthRedirectHandler />
       <Navbar />
       <main className="flex-1">
         <Routes>
