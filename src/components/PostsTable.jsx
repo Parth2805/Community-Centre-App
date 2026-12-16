@@ -160,7 +160,7 @@ export default function PostsTable({ posts, busyId, onDelete }) {
                     <span className="text-slate-500">—</span>
                   )}
                 </td>
-                <td className="px-4 py-3 text-slate-500">{p.profiles?.full_name || '—'}</td>
+                <td className={`px-4 py-3 font-medium ${roleNameClass(p.profiles?.role)}`}>{p.profiles?.full_name || <span className="italic text-slate-400">—</span>}</td>
                 <td className="px-4 py-3">
                   <div className="flex justify-end gap-1.5">
                     <Link to={`/admin/edit/${p.id}`} className={`${btn} bg-slate-100 text-slate-700 hover:bg-slate-200`}>

@@ -20,7 +20,7 @@ export default function Home() {
     }
     supabase
       .from('posts')
-      .select('*, profiles!posts_created_by_fkey(full_name)')
+      .select('*, profiles!posts_created_by_fkey(full_name, role)')
       .order('created_at', { ascending: false })
       .then(({ data, error }) => {
         if (error) setError(error.message)

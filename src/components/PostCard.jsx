@@ -1,4 +1,5 @@
 import { formatDateTime } from '../utils/format.js'
+import { roleNameClass } from '../utils/roles.js'
 import PollWidget from './PollWidget.jsx'
 import RsvpWidget from './RsvpWidget.jsx'
 import LikeButton from './LikeButton.jsx'
@@ -42,7 +43,15 @@ export default function PostCard({ post }) {
         </div>
 
         <p className="mt-4 text-xs text-slate-400">
-          {byline ? `Posted by ${byline} · ` : ''}
+          {byline ? (
+            <>
+              Posted by{' '}
+              <span className={`font-semibold ${roleNameClass(post.profiles?.role)}`}>{byline}</span>
+              {' · '}
+            </>
+          ) : (
+            ''
+          )}
           {new Date(post.created_at).toLocaleDateString('en-CA', {
             year: 'numeric',
             month: 'short',

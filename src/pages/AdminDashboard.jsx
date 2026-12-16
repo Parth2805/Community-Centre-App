@@ -29,7 +29,7 @@ export default function AdminDashboard() {
   const loadPosts = useCallback(async () => {
     const { data, error } = await supabase
       .from('posts')
-      .select('*, profiles!posts_created_by_fkey(full_name)')
+      .select('*, profiles!posts_created_by_fkey(full_name, role)')
       .order('created_at', { ascending: false })
     if (error) {
       setError(error.message)

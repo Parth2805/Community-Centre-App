@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import Spinner from './Spinner.jsx'
+import { isPrivileged } from '../utils/roles.js'
 
 // Only approved, signed-in members can pass through.
 export function RequireAuth() {
@@ -14,9 +15,9 @@ export function RequireAuth() {
   return <Outlet />
 }
 
-// Only admins can pass through.
+// Only admins (or the owner) can pass through.
 export function RequireAdmin() {
   const { profile } = useAuth()
-  if (profile?.role !== 'admin') return <Navigate to="/" replace />
+  if (!isPrivileged(profile?.role)) return <Navigate to="/" replace />
   return <Outlet />
 }

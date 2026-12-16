@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { CONFIG } from '../lib/config.js'
 import { formatDateTime } from '../utils/format.js'
+import { roleNameClass } from '../utils/roles.js'
 import Spinner from '../components/Spinner.jsx'
 import LikeButton from '../components/LikeButton.jsx'
 import ShareButton from '../components/ShareButton.jsx'
@@ -24,7 +25,7 @@ export default function PostDetail() {
   useEffect(() => {
     supabase
       .from('posts')
-      .select('*, profiles!posts_created_by_fkey(full_name)')
+      .select('*, profiles!posts_created_by_fkey(full_name, role)')
       .eq('id', id)
       .maybeSingle()
       .then(({ data, error }) => {
@@ -122,7 +123,15 @@ export default function PostDetail() {
           </div>
 
           <p className="mt-4 text-xs text-slate-400">
-            {byline ? `Posted by ${byline} · ` : ''}
+            {byline ? (
+              <>
+                Posted by{' '}
+                <span className={`font-semibold ${roleNameClass(post.profiles?.role)}`}>{byline}</span>
+                {' · '}
+              </>
+            ) : (
+              ''
+            )}
             {new Date(post.created_at).toLocaleDateString('en-CA', {
               year: 'numeric',
               month: 'short',

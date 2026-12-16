@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
+import { isPrivileged, roleNameClass } from '../utils/roles.js'
 import { CONFIG } from '../lib/config.js'
 
 const linkBase =
@@ -40,7 +41,7 @@ function ProfileMenu({ user, profile, onSignOut }) {
         className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-left transition-colors hover:bg-slate-100"
       >
         <span className="flex min-w-0 flex-col">
-          <span className="max-w-[140px] truncate text-sm font-semibold text-slate-800">
+          <span className={`max-w-[140px] truncate text-sm font-semibold ${roleNameClass(profile?.role)}`}>
             {name}
           </span>
           {email && (
@@ -87,7 +88,7 @@ function ProfileMenu({ user, profile, onSignOut }) {
 export default function Navbar() {
   const { user, profile, signOut } = useAuth()
   const navigate = useNavigate()
-  const isAdmin = profile?.role === 'admin'
+  const isAdmin = isPrivileged(profile?.role)
 
   const handleSignOut = async () => {
     await signOut()
