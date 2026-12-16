@@ -99,8 +99,8 @@ export default function Navbar() {
     <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3">
         <Link to="/" className="flex items-center gap-2">
-          <img src="/icon.svg" alt="" className="h-8 w-8 rounded-lg" />
-          <span className="text-base font-semibold tracking-tight text-slate-900">
+          <img src="/icon.svg" alt="" className="h-9 w-9 rounded-lg" />
+          <span className="text-lg font-bold tracking-tight text-slate-900">
             {CONFIG.COMMUNITY_NAME}
           </span>
         </Link>
