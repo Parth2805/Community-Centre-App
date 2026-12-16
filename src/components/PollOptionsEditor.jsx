@@ -31,7 +31,7 @@ export default function PollOptionsEditor({ value, onChange }) {
             <button
               type="button"
               onClick={() => set({ options: options.filter((_, idx) => idx !== i) })}
-              disabled={options.length <= 2}
+              disabled={options.length <= 1}
               className="shrink-0 rounded-lg px-2 py-1 text-sm text-rose-600 hover:bg-rose-50 disabled:opacity-40"
             >
               Remove

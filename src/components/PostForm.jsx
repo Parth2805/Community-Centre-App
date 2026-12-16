@@ -20,7 +20,7 @@ export default function PostForm({ post = null }) {
   const [hasPoll, setHasPoll] = useState(!!post?.has_poll)
   const [poll, setPoll] = useState({
     multi: !!post?.poll_is_multi,
-    options: post?.poll_options?.length ? post.poll_options : ['Option 1', 'Option 2'],
+    options: post?.poll_options?.length ? post.poll_options : ['Option 1'],
     closesAt: toLocalInputValue(post?.poll_closes_at),
   })
   const [busy, setBusy] = useState(false)
@@ -32,8 +32,8 @@ export default function PostForm({ post = null }) {
   async function handleSubmit(e) {
     e.preventDefault()
     setError(null)
-    if (hasPoll && poll.options.filter((o) => o.trim()).length < 2) {
-      setError('Please provide at least 2 poll options.')
+    if (hasPoll && poll.options.filter((o) => o.trim()).length < 1) {
+      setError('Please provide at least 1 poll option.')
       return
     }
     setBusy(true)
