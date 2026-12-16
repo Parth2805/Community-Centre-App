@@ -1,6 +1,7 @@
 import { formatDateTime } from '../utils/format.js'
 import PollWidget from './PollWidget.jsx'
 import RsvpWidget from './RsvpWidget.jsx'
+import LikeButton from './LikeButton.jsx'
 
 export default function PostCard({ post }) {
   const byline = post.profiles?.full_name
@@ -34,6 +35,7 @@ export default function PostCard({ post }) {
 
         {post.has_rsvp && <RsvpWidget post={post} />}
         {post.has_poll && <PollWidget post={post} />}
+        {!post.has_rsvp && !post.has_poll && <LikeButton post={post} />}
 
         <p className="mt-4 text-xs text-slate-400">
           {byline ? `Posted by ${byline} · ` : ''}
