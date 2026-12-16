@@ -55,27 +55,20 @@ export default function LikeButton({ post }) {
   }
 
   return (
-    <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
-      <div className="flex items-center justify-between">
-        <button
-          type="button"
-          disabled={!canLike || busy}
-          onClick={toggle}
-          className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-            liked
-              ? 'border-rose-500 bg-rose-500 text-white'
-              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          <span>{liked ? '❤️' : '🤍'}</span>
-          {liked ? 'Liked' : 'Like'}
-        </button>
-        <span className="text-xs text-slate-500">
-          {count} like{count === 1 ? '' : 's'}
-        </span>
-      </div>
-
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-    </div>
+    <button
+      type="button"
+      disabled={!canLike || busy}
+      onClick={toggle}
+      aria-pressed={liked}
+      title={error ? `Like failed: ${error}` : liked ? 'Unlike' : 'Like'}
+      className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+        liked
+          ? 'border-rose-500 bg-rose-50 text-rose-700'
+          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+      }`}
+    >
+      <span>{liked ? '❤️' : '🤍'}</span>
+      <span>{count}</span>
+    </button>
   )
 }

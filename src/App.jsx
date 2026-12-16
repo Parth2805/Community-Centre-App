@@ -6,6 +6,7 @@ import Footer from './components/Footer.jsx'
 import { RequireAuth, RequireAdmin } from './components/guards.jsx'
 import Home from './pages/Home.jsx'
 import About from './pages/About.jsx'
+import PostDetail from './pages/PostDetail.jsx'
 import Login from './pages/Login.jsx'
 import Signup from './pages/Signup.jsx'
 import PendingApproval from './pages/PendingApproval.jsx'
@@ -27,6 +28,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
+          <Route path="/post/:id" element={<PostDetail />} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/pending" element={<PendingApproval />} />
