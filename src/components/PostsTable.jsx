@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { whoLiked } from '../lib/names.js'
 import { useHold } from '../lib/useHold.js'
+import { roleNameClass } from '../utils/roles.js'
 
 const btn = 'rounded-md px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-50'
 const chip = 'inline-flex cursor-help items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-600'
