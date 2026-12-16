@@ -1,15 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { namesById, whoLiked } from '../lib/names.js'
+import { useHold } from '../lib/useHold.js'
 
 // Like / unlike for plain posts (no RSVP, no poll).
 // One row per member in the `likes` table; toggling off deletes the row.
 // Desktop: hover the button to see who liked it.
 // Touch: quick tap likes/unlikes; hold ~½s to open the who-liked list.
-const HOLD_MS = 450
-const MOVE_SLOP = 10
-
 export default function LikeButton({ post }) {
   const { profile } = useAuth()
   const [liked, setLiked] = useState(false)
@@ -18,9 +16,6 @@ export default function LikeButton({ post }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [listOpen, setListOpen] = useState(false)
-  const holdTimer = useRef(null)
-  const holdFired = useRef(false)
-  const startPos = useRef(null)
 
   const canLike = profile?.status === 'approved'
 
@@ -68,32 +63,10 @@ export default function LikeButton({ post }) {
 
   const visibleNames = Object.values(names)
 
-  function clearHold() {
-    if (holdTimer.current) {
-      clearTimeout(holdTimer.current)
-      holdTimer.current = null
-    }
-  }
-
   // Long-press (hold) reveals the who-liked list; a quick tap still toggles.
-  function onPointerDown(e) {
-    if (count === 0 || busy || !canLike) return
-    startPos.current = { x: e.clientX, y: e.clientY }
-    clearHold()
-    holdTimer.current = setTimeout(() => {
-      holdTimer.current = null
-      holdFired.current = true
-      setListOpen(true)
-      if (navigator.vibrate) navigator.vibrate(30)
-    }, HOLD_MS)
-  }
-
-  function onPointerMove(e) {
-    if (!holdTimer.current || !startPos.current) return
-    if (Math.hypot(e.clientX - startPos.current.x, e.clientY - startPos.current.y) > MOVE_SLOP) {
-      clearHold()
-    }
-  }
+  const { bind, holdFired } = useHold(() => setListOpen(true), {
+    enabled: count > 0 && !busy && canLike,
+  })
 
   function onClick() {
     if (holdFired.current) {
@@ -109,13 +82,7 @@ export default function LikeButton({ post }) {
         type="button"
         disabled={!canLike || busy}
         onClick={onClick}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={clearHold}
-        onPointerCancel={clearHold}
-        onContextMenu={(e) => {
-          if (count > 0) e.preventDefault()
-        }}
+        {...bind}
         aria-pressed={liked}
         title={
           error

@@ -1,14 +1,72 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { whoLiked } from '../lib/names.js'
+import { useHold } from '../lib/useHold.js'
 
 const btn = 'rounded-md px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-50'
 const chip = 'inline-flex cursor-help items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-600'
 
-const EMPTY_STATS = { likes: 0, likeNames: [], rsvp: { yes: 0, maybe: 0, no: 0 }, votes: 0, poll: {} }
+const EMPTY_STATS = {
+  likes: 0,
+  likeNames: [],
+  rsvp: { yes: 0, maybe: 0, no: 0 },
+  rsvpNames: { yes: [], maybe: [], no: [] },
+  votes: 0,
+  poll: {},
+  pollNames: {},
+}
+
+// Compact activity chip in the Posts table.
+// Desktop: hover for a quick summary tooltip. Touch: hold ~½s to open the
+// full who-did-it list right below the chip (a quick tap does nothing).
+function HoldChip({ tip, label, rows, emptyText, open, onOpen, onClose }) {
+  const { bind, holdFired } = useHold(onOpen)
+  return (
+    <span className="inline-flex flex-col items-start">
+      <span
+        className={chip}
+        title={tip}
+        {...bind}
+        onClick={() => {
+          if (holdFired.current) holdFired.current = false
+        }}
+      >
+        {label}
+      </span>
+      {open && (
+        <span className="relative mt-1.5 block max-w-[16rem] rounded-lg border border-slate-200 bg-white p-2.5 shadow-sm">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close list"
+            className="absolute right-1 top-1 rounded px-1 text-xs text-slate-400 hover:text-slate-600"
+          >
+            ✕
+          </button>
+          <span className="block max-h-32 overflow-y-auto pr-4 text-xs leading-relaxed text-slate-600">
+            {rows.length ? (
+              rows.map((row) => (
+                <span key={row.label} className="block">
+                  <span className="font-semibold text-slate-500">{row.label}: </span>
+                  {row.names.join(', ')}
+                </span>
+              ))
+            ) : (
+              emptyText
+            )}
+          </span>
+        </span>
+      )}
+    </span>
+  )
+}
 
 // Table of posts with activity counts and edit / delete actions.
-// Hover a chip in the Activity column for its breakdown.
+// Desktop: hover a chip in the Activity column for its breakdown.
+// Touch: hold a chip to open the full list. Headline links to the public post.
 export default function PostsTable({ posts, busyId, onDelete }) {
+  const [open, setOpen] = useState(null) // { id, kind } — at most one revealed list at a time
+
   if (posts.length === 0) {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-500">
@@ -23,7 +81,6 @@ export default function PostsTable({ posts, busyId, onDelete }) {
         <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
           <tr>
             <th className="px-4 py-3">Headline</th>
-            <th className="px-4 py-3">Features</th>
             <th className="px-4 py-3">Activity</th>
             <th className="px-4 py-3">By</th>
             <th className="px-4 py-3 text-right">Actions</th>
@@ -37,32 +94,66 @@ export default function PostsTable({ posts, busyId, onDelete }) {
               .map(([opt, n]) => `${opt} ${n}`)
               .join(' · ')
             const showAny = s.likes > 0 || p.has_rsvp || p.has_poll
+            const isOpen = (kind) => open?.id === p.id && open?.kind === kind
+            const openKind = (kind) => () => setOpen({ id: p.id, kind })
+
+            const rsvpRows = [
+              ['yes', 'Going'],
+              ['maybe', 'Maybe'],
+              ['no', 'Not going'],
+            ]
+              .filter(([key]) => (s.rsvpNames[key] || []).length > 0)
+              .map(([key, label]) => ({ label, names: s.rsvpNames[key] }))
+
+            const pollRows = Object.entries(s.pollNames || {})
+              .filter(([, names]) => names.length > 0)
+              .map(([opt, names]) => ({ label: opt, names }))
+
             return (
               <tr key={p.id}>
-                <td className="px-4 py-3 font-medium text-slate-800">{p.headline}</td>
-                <td className="px-4 py-3 text-slate-500">
-                  {[p.has_rsvp && 'RSVP', p.has_poll && 'Poll'].filter(Boolean).join(', ') || '—'}
+                <td className="px-4 py-3 font-medium text-slate-800">
+                  <Link
+                    to={`/post/${p.id}`}
+                    className="text-slate-800 transition-colors hover:text-indigo-600 hover:underline"
+                  >
+                    {p.headline}
+                  </Link>
                 </td>
                 <td className="px-4 py-3">
                   {showAny ? (
                     <div className="flex flex-wrap items-center gap-1.5">
                       {s.likes > 0 && (
-                        <span className={chip} title={`Liked by: ${whoLiked(s.likeNames)}`}>
-                          ❤️ {s.likes}
-                        </span>
+                        <HoldChip
+                          tip={`Liked by: ${whoLiked(s.likeNames)}`}
+                          label={`❤️ ${s.likes}`}
+                          rows={[{ label: 'Liked by', names: s.likeNames }]}
+                          emptyText="No visible likes yet"
+                          open={isOpen('likes')}
+                          onOpen={openKind('likes')}
+                          onClose={() => setOpen(null)}
+                        />
                       )}
                       {p.has_rsvp && (
-                        <span
-                          className={chip}
-                          title={`RSVP — Going ${s.rsvp.yes} · Maybe ${s.rsvp.maybe} · Not going ${s.rsvp.no}`}
-                        >
-                          RSVP {rsvpTotal}
-                        </span>
+                        <HoldChip
+                          tip={`RSVP — Going ${s.rsvp.yes} · Maybe ${s.rsvp.maybe} · Not going ${s.rsvp.no}`}
+                          label={`RSVP ${rsvpTotal}`}
+                          rows={rsvpRows}
+                          emptyText="No responses yet"
+                          open={isOpen('rsvp')}
+                          onOpen={openKind('rsvp')}
+                          onClose={() => setOpen(null)}
+                        />
                       )}
                       {p.has_poll && (
-                        <span className={chip} title={`Poll — ${pollBreakdown || 'no votes yet'}`}>
-                          Poll {s.votes}
-                        </span>
+                        <HoldChip
+                          tip={`Poll — ${pollBreakdown || 'no votes yet'}`}
+                          label={`Poll ${s.votes}`}
+                          rows={pollRows}
+                          emptyText="No votes yet"
+                          open={isOpen('poll')}
+                          onOpen={openKind('poll')}
+                          onClose={() => setOpen(null)}
+                        />
                       )}
                     </div>
                   ) : (
