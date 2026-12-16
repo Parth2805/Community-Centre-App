@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { useAuth } from '../context/AuthContext.jsx'
+import { namesById } from '../lib/names.js'
 
 const OPTIONS = [
   { value: 'yes', label: 'Yes, I\u2019ll come', active: 'bg-green-600 text-white border-green-600' },
@@ -11,7 +12,10 @@ const OPTIONS = [
 // RSVP yes/no/maybe. One row per member; changing your answer updates the row.
 export default function RsvpWidget({ post }) {
   const { profile } = useAuth()
+  const [answers, setAnswers] = useState([])
   const [counts, setCounts] = useState({ yes: 0, maybe: 0, no: 0 })
+  const [names, setNames] = useState({})
+  const [revealed, setRevealed] = useState({})
   const [myAnswer, setMyAnswer] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -28,12 +32,14 @@ export default function RsvpWidget({ post }) {
       return
     }
     const rows = data || []
+    setAnswers(rows)
     setCounts({
       yes: rows.filter((r) => r.answer === 'yes').length,
       maybe: rows.filter((r) => r.answer === 'maybe').length,
       no: rows.filter((r) => r.answer === 'no').length,
     })
     setMyAnswer(rows.find((r) => r.user_id === profile?.id)?.answer ?? null)
+    setNames(await namesById(rows.map((r) => r.user_id)))
   }, [post.id, profile?.id])
 
   useEffect(() => {
@@ -67,24 +73,40 @@ export default function RsvpWidget({ post }) {
         <span className="text-xs text-slate-500">{total} RSVP{total === 1 ? '' : 's'}</span>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-3">
         {OPTIONS.map((opt) => {
           const active = myAnswer === opt.value
+          const voterIds = answers.filter((r) => r.answer === opt.value).map((r) => r.user_id)
+          const voterNames = voterIds.map((id) => names[id]).filter(Boolean)
           return (
-            <button
-              key={opt.value}
-              type="button"
-              disabled={!canRespond || busy}
-              onClick={() => choose(opt.value)}
-              className={`rounded-lg border px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-                active ? opt.active : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              {opt.label}
-              <span className={`ml-2 text-xs ${active ? 'opacity-90' : 'text-slate-400'}`}>
-                {counts[opt.value]}
-              </span>
-            </button>
+            <div key={opt.value} className="flex flex-col">
+              <button
+                type="button"
+                disabled={!canRespond || busy}
+                onClick={() => choose(opt.value)}
+                className={`rounded-lg border px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                  active ? opt.active : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                {opt.label}
+                <span className={`ml-2 text-xs ${active ? 'opacity-90' : 'text-slate-400'}`}>
+                  {counts[opt.value]}
+                </span>
+              </button>
+              <button
+                type="button"
+                disabled={voterIds.length === 0}
+                onClick={() => setRevealed((r) => ({ ...r, [opt.value]: !r[opt.value] }))}
+                className="mt-1 text-left text-xs text-slate-400 transition-colors hover:text-slate-600 disabled:cursor-default disabled:opacity-40"
+              >
+                {revealed[opt.value] ? 'hide who' : `who (${voterIds.length})`}
+              </button>
+              {revealed[opt.value] && (
+                <p className="mt-1 max-w-[16rem] text-xs text-slate-500">
+                  {voterNames.length ? voterNames.join(', ') : 'No visible answers yet'}
+                </p>
+              )}
+            </div>
           )
         })}
       </div>
