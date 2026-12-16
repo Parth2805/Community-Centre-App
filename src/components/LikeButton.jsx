@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { useAuth } from '../context/AuthContext.jsx'
-import { namesById } from '../lib/names.js'
+import { namesById, whoLiked } from '../lib/names.js'
 
 // Like / unlike for plain posts (no RSVP, no poll).
 // One row per member in the `likes` table; toggling off deletes the row.
+// Hover the button to see who liked it — no click required.
 export default function LikeButton({ post }) {
   const { profile } = useAuth()
   const [liked, setLiked] = useState(false)
   const [count, setCount] = useState(0)
   const [names, setNames] = useState({})
-  const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
 
@@ -61,37 +61,30 @@ export default function LikeButton({ post }) {
   const visibleNames = Object.values(names)
 
   return (
-    <div className="inline-flex flex-col items-start">
-      <button
-        type="button"
-        disabled={!canLike || busy}
-        onClick={toggle}
-        aria-pressed={liked}
-        title={error ? `Like failed: ${error}` : liked ? 'Unlike' : 'Like'}
-        className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-          liked
-            ? 'border-rose-500 bg-rose-50 text-rose-700'
-            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
-        }`}
-      >
-        <span>{liked ? '❤️' : '🤍'}</span>
-        <span>{count}</span>
-      </button>
-      <div className="flex items-start gap-2">
-        <button
-          type="button"
-          disabled={count === 0}
-          onClick={() => setShow((s) => !s)}
-          className="text-xs text-slate-400 transition-colors hover:text-slate-600 disabled:cursor-default disabled:opacity-40"
-        >
-          {show ? 'hide who liked' : `who liked (${count})`}
-        </button>
-        {show && (
-          <p className="max-w-[16rem] text-xs text-slate-500">
-            {visibleNames.length ? visibleNames.join(', ') : 'No visible likes yet'}
-          </p>
-        )}
-      </div>
-    </div>
+    <button
+      type="button"
+      disabled={!canLike || busy}
+      onClick={toggle}
+      aria-pressed={liked}
+      title={
+        error
+          ? `Like failed: ${error}`
+          : count > 0
+            ? `Liked by: ${whoLiked(visibleNames)}`
+            : liked
+              ? 'Unlike'
+              : 'Like'
+      }
+      className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+        count > 0 ? 'cursor-help' : ''
+      } ${
+        liked
+          ? 'border-rose-500 bg-rose-50 text-rose-700'
+          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+      }`}
+    >
+      <span>{liked ? '❤️' : '🤍'}</span>
+      <span>{count}</span>
+    </button>
   )
 }

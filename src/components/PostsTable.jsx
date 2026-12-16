@@ -1,16 +1,10 @@
 import { Link } from 'react-router-dom'
+import { whoLiked } from '../lib/names.js'
 
 const btn = 'rounded-md px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-50'
 const chip = 'inline-flex cursor-help items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-600'
 
 const EMPTY_STATS = { likes: 0, likeNames: [], rsvp: { yes: 0, maybe: 0, no: 0 }, votes: 0, poll: {} }
-
-// "Priya, Rahul and 10 more" — keep the hover tooltip short.
-function whoLiked(names) {
-  if (!names.length) return 'No likes yet'
-  if (names.length <= 8) return names.join(', ')
-  return `${names.slice(0, 8).join(', ')} and ${names.length - 8} more`
-}
 
 // Table of posts with activity counts and edit / delete actions.
 // Hover a chip in the Activity column for its breakdown.
