@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { useAuth } from '../context/AuthContext.jsx'
-import { namesById } from '../lib/names.js'
+import { namesById, whoLiked } from '../lib/names.js'
 import { formatDateTime, isPast } from '../utils/format.js'
+import { useHold } from '../lib/useHold.js'
 
 const OPTIONS = [
   { value: 'yes', label: 'Yes, I\u2019ll come', active: 'bg-green-600 text-white border-green-600' },
@@ -16,7 +17,6 @@ export default function RsvpWidget({ post }) {
   const [answers, setAnswers] = useState([])
   const [counts, setCounts] = useState({ yes: 0, maybe: 0, no: 0 })
   const [names, setNames] = useState({})
-  const [revealed, setRevealed] = useState({})
   const [myAnswer, setMyAnswer] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -76,41 +76,22 @@ export default function RsvpWidget({ post }) {
       </div>
 
       <div className="flex flex-wrap gap-3">
-        {OPTIONS.map((opt) => {
-          const active = myAnswer === opt.value
-          const voterIds = answers.filter((r) => r.answer === opt.value).map((r) => r.user_id)
-          const voterNames = voterIds.map((id) => names[id]).filter(Boolean)
-          return (
-            <div key={opt.value} className="flex flex-col">
-              <button
-                type="button"
-                disabled={!canRespond || busy}
-                onClick={() => choose(opt.value)}
-                className={`rounded-lg border px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-                  active ? opt.active : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
-                }`}
-              >
-                {opt.label}
-                <span className={`ml-2 text-xs ${active ? 'opacity-90' : 'text-slate-400'}`}>
-                  {counts[opt.value]}
-                </span>
-              </button>
-              <button
-                type="button"
-                disabled={voterIds.length === 0}
-                onClick={() => setRevealed((r) => ({ ...r, [opt.value]: !r[opt.value] }))}
-                className="mt-1 text-left text-xs text-slate-400 transition-colors hover:text-slate-600 disabled:cursor-default disabled:opacity-40"
-              >
-                {revealed[opt.value] ? 'hide who' : `who (${voterIds.length})`}
-              </button>
-              {revealed[opt.value] && (
-                <p className="mt-1 max-w-[16rem] text-xs text-slate-500">
-                  {voterNames.length ? voterNames.join(', ') : 'No visible answers yet'}
-                </p>
-              )}
-            </div>
-          )
-        })}
+        {OPTIONS.map((opt) => (
+          <RsvpOption
+            key={opt.value}
+            opt={opt}
+            count={counts[opt.value]}
+            active={myAnswer === opt.value}
+            canRespond={canRespond}
+            busy={busy}
+            voterIds={answers.filter((r) => r.answer === opt.value).map((r) => r.user_id)}
+            voterNames={answers
+              .filter((r) => r.answer === opt.value)
+              .map((r) => names[r.user_id])
+              .filter(Boolean)}
+            onChoose={choose}
+          />
+        ))}
       </div>
 
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
@@ -120,6 +101,60 @@ export default function RsvpWidget({ post }) {
             ? `RSVP closed on ${formatDateTime(post.rsvp_closes_at)}.`
             : `RSVP closes ${formatDateTime(post.rsvp_closes_at)}.`}
         </p>
+      )}
+    </div>
+  )
+}
+
+// One RSVP option, styled like the LikeButton: a quick tap/press sets your
+// answer; hover shows who chose it (desktop) and hold ~½s opens the full
+// list right below the option (touch).
+function RsvpOption({ opt, count, active, canRespond, busy, voterIds, voterNames, onChoose }) {
+  const [open, setOpen] = useState(false)
+
+  const { bind, holdFired } = useHold(() => setOpen(true), {
+    enabled: voterIds.length > 0 && !busy && canRespond,
+  })
+
+  function onClick() {
+    if (holdFired.current) {
+      holdFired.current = false
+      return
+    }
+    onChoose(opt.value)
+  }
+
+  return (
+    <div className="flex flex-col">
+      <button
+        type="button"
+        disabled={!canRespond || busy}
+        onClick={onClick}
+        {...bind}
+        aria-pressed={active}
+        title={voterNames.length ? `Responded by: ${whoLiked(voterNames)}` : undefined}
+        className={`rounded-lg border px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+          voterIds.length > 0 ? 'cursor-help' : ''
+        } ${active ? opt.active : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'}`}
+      >
+        {opt.label}
+        <span className={`ml-2 text-xs ${active ? 'opacity-90' : 'text-slate-400'}`}>{count}</span>
+      </button>
+      {open && voterIds.length > 0 && (
+        <div className="relative mt-1.5 max-w-[16rem] rounded-lg border border-slate-200 bg-white p-2.5 shadow-sm">
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label="Close who-responded list"
+            className="absolute right-1 top-1 rounded px-1 text-xs text-slate-400 hover:text-slate-600"
+          >
+            ✕
+          </button>
+          <p className="pr-4 text-xs font-semibold text-slate-400">Responded by</p>
+          <p className="mt-1 max-h-32 overflow-y-auto text-xs leading-relaxed text-slate-600">
+            {voterNames.length ? voterNames.join(', ') : 'No visible answers yet'}
+          </p>
+        </div>
       )}
     </div>
   )

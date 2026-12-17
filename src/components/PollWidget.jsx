@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { formatDateTime, isPast } from '../utils/format.js'
-import { namesById } from '../lib/names.js'
+import { namesById, whoLiked } from '../lib/names.js'
+import { useHold } from '../lib/useHold.js'
 
 // A single-choice or multi-choice poll. Enforces one-vote-per-user for
 // single-choice by clearing the user's previous votes before casting a new one.
@@ -10,7 +11,6 @@ export default function PollWidget({ post }) {
   const { profile } = useAuth()
   const [votes, setVotes] = useState([])
   const [names, setNames] = useState({})
-  const [revealed, setRevealed] = useState({})
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
 
@@ -92,65 +92,23 @@ export default function PollWidget({ post }) {
       </div>
 
       <div className="space-y-3">
-        {options.map((opt) => {
-          const selected = myVotes.includes(opt)
-          const pct = total ? Math.round((counts[opt] / total) * 100) : 0
-          const voterIds = votes.filter((v) => v.option === opt).map((v) => v.user_id)
-          const voterNames = voterIds.map((id) => names[id]).filter(Boolean)
-          return (
-            <div key={opt}>
-              <button
-                type="button"
-                disabled={!canVote || busy}
-                onClick={() => vote(opt)}
-                className={`relative w-full overflow-hidden rounded-lg border px-3 py-2 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-                  selected
-                    ? 'border-orange-500 bg-orange-50 text-orange-900'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <span
-                  className="absolute inset-y-0 left-0 bg-orange-100"
-                  style={{ width: `${pct}%` }}
-                  aria-hidden
-                />
-                <span className="relative flex items-center justify-between">
-                  <span>
-                    {post.poll_is_multi && (
-                      <span className="mr-2 inline-block h-4 w-4 rounded border border-slate-300 align-middle" />
-                    )}
-                    {!post.poll_is_multi && (
-                      <span
-                        className={`mr-2 inline-block h-4 w-4 rounded-full border align-middle ${
-                          selected ? 'border-orange-600' : 'border-slate-300'
-                        }`}
-                      >
-                        {selected && <span className="block h-2 w-2 translate-x-[2px] translate-y-[2px] rounded-full bg-orange-600" />}
-                      </span>
-                    )}
-                    {opt}
-                  </span>
-                  <span className="font-medium text-slate-500">{pct}%</span>
-                </span>
-              </button>
-              <div className="mt-1">
-                <button
-                  type="button"
-                  disabled={voterIds.length === 0}
-                  onClick={() => setRevealed((r) => ({ ...r, [opt]: !r[opt] }))}
-                  className="text-xs text-slate-400 transition-colors hover:text-slate-600 disabled:cursor-default disabled:opacity-40"
-                >
-                  {revealed[opt] ? 'hide who voted' : `see who voted (${voterIds.length})`}
-                </button>
-                {revealed[opt] && (
-                  <p className="mt-1 text-xs text-slate-500">
-                    {voterNames.length ? voterNames.join(', ') : 'No visible votes yet'}
-                  </p>
-                )}
-              </div>
-            </div>
-          )
-        })}
+        {options.map((opt) => (
+          <PollOption
+            key={opt}
+            opt={opt}
+            isMulti={!!post.poll_is_multi}
+            canVote={canVote}
+            busy={busy}
+            selected={myVotes.includes(opt)}
+            pct={total ? Math.round((counts[opt] / total) * 100) : 0}
+            voterIds={votes.filter((v) => v.option === opt).map((v) => v.user_id)}
+            voterNames={votes
+              .filter((v) => v.option === opt)
+              .map((v) => names[v.user_id])
+              .filter(Boolean)}
+            onVote={vote}
+          />
+        ))}
       </div>
 
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
@@ -160,6 +118,85 @@ export default function PollWidget({ post }) {
             ? `Poll closed on ${formatDateTime(post.poll_closes_at)}.`
             : `Poll closes ${formatDateTime(post.poll_closes_at)}.`}
         </p>
+      )}
+    </div>
+  )
+}
+
+// One poll option, styled like the LikeButton: a quick tap/press casts the
+// vote; hover shows who voted here (desktop) and hold ~½s opens the full
+// who-voted list right below the option (touch).
+function PollOption({ opt, isMulti, canVote, busy, selected, pct, voterIds, voterNames, onVote }) {
+  const [open, setOpen] = useState(false)
+
+  const { bind, holdFired } = useHold(() => setOpen(true), {
+    enabled: voterIds.length > 0 && !busy && canVote,
+  })
+
+  function onClick() {
+    if (holdFired.current) {
+      holdFired.current = false
+      return
+    }
+    onVote(opt)
+  }
+
+  return (
+    <div>
+      <button
+        type="button"
+        disabled={!canVote || busy}
+        onClick={onClick}
+        {...bind}
+        aria-pressed={selected}
+        title={voterNames.length ? `Voted by: ${whoLiked(voterNames)}` : undefined}
+        className={`relative w-full overflow-hidden rounded-lg border px-3 py-2 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+          voterIds.length > 0 ? 'cursor-help' : ''
+        } ${
+          selected
+            ? 'border-orange-500 bg-orange-50 text-orange-900'
+            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+        }`}
+      >
+        <span
+          className="absolute inset-y-0 left-0 bg-orange-100"
+          style={{ width: `${pct}%` }}
+          aria-hidden
+        />
+        <span className="relative flex items-center justify-between">
+          <span>
+            {isMulti && (
+              <span className="mr-2 inline-block h-4 w-4 rounded border border-slate-300 align-middle" />
+            )}
+            {!isMulti && (
+              <span
+                className={`mr-2 inline-block h-4 w-4 rounded-full border align-middle ${
+                  selected ? 'border-orange-600' : 'border-slate-300'
+                }`}
+              >
+                {selected && <span className="block h-2 w-2 translate-x-[2px] translate-y-[2px] rounded-full bg-orange-600" />}
+              </span>
+            )}
+            {opt}
+          </span>
+          <span className="font-medium text-slate-500">{pct}%</span>
+        </span>
+      </button>
+      {open && voterIds.length > 0 && (
+        <div className="relative mt-1.5 max-w-[16rem] rounded-lg border border-slate-200 bg-white p-2.5 shadow-sm">
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label="Close who-voted list"
+            className="absolute right-1 top-1 rounded px-1 text-xs text-slate-400 hover:text-slate-600"
+          >
+            ✕
+          </button>
+          <p className="pr-4 text-xs font-semibold text-slate-400">Voted by</p>
+          <p className="mt-1 max-h-32 overflow-y-auto text-xs leading-relaxed text-slate-600">
+            {voterNames.length ? voterNames.join(', ') : 'No visible votes yet'}
+          </p>
+        </div>
       )}
     </div>
   )
