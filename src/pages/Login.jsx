@@ -58,7 +58,14 @@ export default function Login() {
       <h1 className="text-2xl font-bold tracking-tight text-slate-900">Welcome back</h1>
       <p className="mt-1 text-sm text-slate-500">Log in to your community account.</p>
 
-      {notice && (
+      {notice === 'password_updated' && (
+        <div className="mt-4 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-900">
+          <p className="font-semibold">✅ Password updated!</p>
+          <p className="mt-1">Log in below with your new password.</p>
+        </div>
+      )}
+
+      {notice && notice !== 'password_updated' && (
         <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           <p className="font-semibold">
             ⚠️ {NOTICES[notice] || NOTICES.auth_error}
@@ -113,6 +120,11 @@ export default function Login() {
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
             placeholder="••••••••"
           />
+          <div className="mt-1.5 text-right">
+            <Link to="/forgot-password" className="text-xs font-semibold text-orange-700 hover:underline">
+              Forgot your password?
+            </Link>
+          </div>
         </div>
 
         {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}

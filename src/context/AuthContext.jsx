@@ -60,6 +60,25 @@ export function AuthProvider({ children }) {
     return error
   }
 
+  const requestPasswordReset = async (email) => {
+    // Asks Supabase to email a "choose a new password" link. We pin the link
+    // to the domain the member is using (both live domains are on the
+    // Supabase redirect allow-list).
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + '/reset-password',
+    })
+    return error
+  }
+
+  const completePasswordReset = async (newPassword) => {
+    // Applies the new password to the short-lived recovery session created by
+    // the emailed link, then signs that recovery session out so the member
+    // logs in fresh with the new password.
+    const { error } = await supabase.auth.updateUser({ password: newPassword })
+    if (!error) await supabase.auth.signOut()
+    return error
+  }
+
   const signOut = async () => {
     await supabase.auth.signOut()
     setUser(null)
@@ -72,7 +91,18 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, profile, loading, signIn, signUp, signOut, refreshProfile, resendConfirmation }}
+      value={{
+        user,
+        profile,
+        loading,
+        signIn,
+        signUp,
+        signOut,
+        refreshProfile,
+        resendConfirmation,
+        requestPasswordReset,
+        completePasswordReset,
+      }}
     >
       {children}
     </AuthContext.Provider>

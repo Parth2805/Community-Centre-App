@@ -13,6 +13,8 @@ import About from './pages/About.jsx'
 import PostDetail from './pages/PostDetail.jsx'
 import Login from './pages/Login.jsx'
 import Signup from './pages/Signup.jsx'
+import ForgotPassword from './pages/ForgotPassword.jsx'
+import ResetPassword from './pages/ResetPassword.jsx'
 import PendingApproval from './pages/PendingApproval.jsx'
 import AdminDashboard from './pages/AdminDashboard.jsx'
 import NewPost from './pages/NewPost.jsx'
@@ -55,6 +57,8 @@ export default function App() {
           <Route path="/post/:id" element={<PostDetail />} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/pending" element={<PendingApproval />} />
 
           <Route element={<RequireAuth />}>
