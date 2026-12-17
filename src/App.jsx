@@ -7,6 +7,7 @@ import Navbar from './components/Navbar.jsx'
 import Footer from './components/Footer.jsx'
 import { RequireAuth, RequireAdmin } from './components/guards.jsx'
 import AuthRedirectHandler from './components/AuthRedirectHandler.jsx'
+import InstallPrompt from './components/InstallPrompt.jsx'
 import Home from './pages/Home.jsx'
 import About from './pages/About.jsx'
 import PostDetail from './pages/PostDetail.jsx'
@@ -44,6 +45,8 @@ export default function App() {
       {/* Catches the fragment Supabase leaves after an email-confirm redirect
           (dead link → /login notice, good link → session + /pending). */}
       <AuthRedirectHandler />
+      {/* "Install the app" banner (Android one-tap / iOS Share-sheet hint). */}
+      <InstallPrompt />
       <Navbar />
       <main className="flex-1">
         <Routes>
