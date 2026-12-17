@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { namesById } from '../lib/names.js'
-import { isPast } from '../utils/format.js'
+import { formatDateTime, isPast } from '../utils/format.js'
 
 const OPTIONS = [
   { value: 'yes', label: 'Yes, I\u2019ll come', active: 'bg-green-600 text-white border-green-600' },
@@ -114,7 +114,13 @@ export default function RsvpWidget({ post }) {
       </div>
 
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-      {closed && <p className="mt-2 text-xs text-slate-500">RSVP is closed.</p>}
+      {post.rsvp_closes_at && (
+        <p className={`mt-2 text-xs ${closed ? 'text-slate-500' : 'text-slate-400'}`}>
+          {closed
+            ? `RSVP closed on ${formatDateTime(post.rsvp_closes_at)}.`
+            : `RSVP closes ${formatDateTime(post.rsvp_closes_at)}.`}
+        </p>
+      )}
     </div>
   )
 }

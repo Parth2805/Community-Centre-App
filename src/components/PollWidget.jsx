@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { useAuth } from '../context/AuthContext.jsx'
-import { isPast } from '../utils/format.js'
+import { formatDateTime, isPast } from '../utils/format.js'
 import { namesById } from '../lib/names.js'
 
 // A single-choice or multi-choice poll. Enforces one-vote-per-user for
@@ -154,7 +154,13 @@ export default function PollWidget({ post }) {
       </div>
 
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-      {closed && <p className="mt-2 text-xs text-slate-500">This poll is closed.</p>}
+      {post.poll_closes_at && (
+        <p className={`mt-2 text-xs ${closed ? 'text-slate-500' : 'text-slate-400'}`}>
+          {closed
+            ? `Poll closed on ${formatDateTime(post.poll_closes_at)}.`
+            : `Poll closes ${formatDateTime(post.poll_closes_at)}.`}
+        </p>
+      )}
     </div>
   )
 }
