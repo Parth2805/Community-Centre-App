@@ -7,6 +7,7 @@ import ImageUploader from './ImageUploader.jsx'
 import PollOptionsEditor from './PollOptionsEditor.jsx'
 
 // Shared create/edit form for a post. Pass `post` to edit an existing one.
+// Interaction mode is mutually exclusive: 'none' | 'rsvp' | 'poll'.
 export default function PostForm({ post = null }) {
   const { profile } = useAuth()
   const navigate = useNavigate()
@@ -16,8 +17,8 @@ export default function PostForm({ post = null }) {
   const [eventDate, setEventDate] = useState(toLocalInputValue(post?.event_date))
   const [location, setLocation] = useState(post?.location || '')
   const [imageUrl, setImageUrl] = useState(post?.image_url || null)
-  const [hasRsvp, setHasRsvp] = useState(!!post?.has_rsvp)
-  const [hasPoll, setHasPoll] = useState(!!post?.has_poll)
+  const [mode, setMode] = useState(post?.has_rsvp ? 'rsvp' : post?.has_poll ? 'poll' : 'none')
+  const [rsvpClosesAt, setRsvpClosesAt] = useState(toLocalInputValue(post?.rsvp_closes_at))
   const [poll, setPoll] = useState({
     multi: !!post?.poll_is_multi,
     options: post?.poll_options?.length ? post.poll_options : ['Option 1'],
@@ -29,14 +30,31 @@ export default function PostForm({ post = null }) {
   const field =
     'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200'
 
+  function handleModeChange(next) {
+    if (next === mode) return
+    if (post) {
+      if (mode === 'rsvp' && next !== 'rsvp' && !confirmRemove('RSVP')) return
+      if (mode === 'poll' && next !== 'poll' && !confirmRemove('poll')) return
+    }
+    setMode(next)
+  }
+
+  function confirmRemove(label) {
+    return window.confirm(
+      `You are removing ${label} from this post.\nAny existing responses will no longer be visible.\nContinue?`
+    )
+  }
+
   async function handleSubmit(e) {
     e.preventDefault()
     setError(null)
-    if (hasPoll && poll.options.filter((o) => o.trim()).length < 1) {
+    if (mode === 'poll' && poll.options.filter((o) => o.trim()).length < 1) {
       setError('Please provide at least 1 poll option.')
       return
     }
     setBusy(true)
+    const hasRsvp = mode === 'rsvp'
+    const hasPoll = mode === 'poll'
     const payload = {
       headline: headline.trim(),
       description: description.trim(),
@@ -45,6 +63,7 @@ export default function PostForm({ post = null }) {
       image_url: imageUrl,
       has_rsvp: hasRsvp,
       has_poll: hasPoll,
+      rsvp_closes_at: hasRsvp && rsvpClosesAt ? new Date(rsvpClosesAt).toISOString() : null,
       poll_is_multi: hasPoll ? poll.multi : false,
       poll_options: hasPoll ? poll.options.map((o) => o.trim()).filter(Boolean) : [],
       poll_closes_at: hasPoll && poll.closesAt ? new Date(poll.closesAt).toISOString() : null,
@@ -99,18 +118,41 @@ export default function PostForm({ post = null }) {
         <ImageUploader value={imageUrl} onChange={setImageUrl} />
       </div>
 
-      <div className="flex flex-wrap gap-4">
-        <label className="flex items-center gap-2 text-sm text-slate-700">
-          <input type="checkbox" checked={hasRsvp} onChange={(e) => setHasRsvp(e.target.checked)} className="h-4 w-4 rounded border-slate-300" />
-          Enable RSVP (yes / maybe / no)
-        </label>
-        <label className="flex items-center gap-2 text-sm text-slate-700">
-          <input type="checkbox" checked={hasPoll} onChange={(e) => setHasPoll(e.target.checked)} className="h-4 w-4 rounded border-slate-300" />
-          Add a poll
-        </label>
+      <div>
+        <label className="mb-2 block text-sm font-medium text-slate-700">Post interaction</label>
+        <div className="space-y-2">
+          {[
+            { value: 'none', label: 'None' },
+            { value: 'rsvp', label: 'RSVP (yes / maybe / no)' },
+            { value: 'poll', label: 'Poll' },
+          ].map((opt) => (
+            <label key={opt.value} className="flex items-center gap-2 text-sm text-slate-700">
+              <input
+                type="radio"
+                name="interactionMode"
+                checked={mode === opt.value}
+                onChange={() => handleModeChange(opt.value)}
+                className="h-4 w-4 border-slate-300 text-orange-600 focus:ring-orange-500"
+              />
+              {opt.label}
+            </label>
+          ))}
+        </div>
       </div>
 
-      {hasPoll && <PollOptionsEditor value={poll} onChange={setPoll} />}
+      {mode === 'rsvp' && (
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <label className="mb-1 block text-sm font-medium text-slate-700">RSVP closes at (optional)</label>
+          <input
+            type="datetime-local"
+            value={rsvpClosesAt}
+            onChange={(e) => setRsvpClosesAt(e.target.value)}
+            className={field}
+          />
+        </div>
+      )}
+
+      {mode === 'poll' && <PollOptionsEditor value={poll} onChange={setPoll} />}
 
       {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 

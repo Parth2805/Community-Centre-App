@@ -6,6 +6,7 @@ import Spinner from '../components/Spinner.jsx'
 import MembersTable from '../components/MembersTable.jsx'
 import PostsTable from '../components/PostsTable.jsx'
 import ApprovalToggle from '../components/ApprovalToggle.jsx'
+import Reminders from '../components/Reminders.jsx'
 import { loadPostStats } from '../lib/postStats.js'
 
 export default function AdminDashboard() {
@@ -93,6 +94,9 @@ export default function AdminDashboard() {
         <button onClick={() => setTab('posts')} className={tabBtn('posts')}>
           Posts
         </button>
+        <button onClick={() => setTab('reminders')} className={tabBtn('reminders')}>
+          Reminders
+        </button>
         <button onClick={() => setTab('settings')} className={tabBtn('settings')}>
           Settings
         </button>
@@ -113,6 +117,8 @@ export default function AdminDashboard() {
         ) : (
           <Spinner label="Loading posts…" />
         ))}
+
+      {tab === 'reminders' && <Reminders />}
 
       {tab === 'settings' && <ApprovalToggle />}
     </div>

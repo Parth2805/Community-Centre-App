@@ -14,5 +14,9 @@ dev-dist
 *.log
 .DS_Store
 
+# Supabase CLI local artifacts
+supabase/.temp
+supabase/.branches
+
 # Local-only preview pages
 preview/

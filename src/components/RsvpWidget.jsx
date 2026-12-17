@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { namesById } from '../lib/names.js'
+import { isPast } from '../utils/format.js'
 
 const OPTIONS = [
   { value: 'yes', label: 'Yes, I\u2019ll come', active: 'bg-green-600 text-white border-green-600' },
@@ -20,7 +21,8 @@ export default function RsvpWidget({ post }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
 
-  const canRespond = profile?.status === 'approved'
+  const closed = isPast(post.rsvp_closes_at)
+  const canRespond = !closed && profile?.status === 'approved'
 
   const load = useCallback(async () => {
     const { data, error } = await supabase
@@ -112,6 +114,7 @@ export default function RsvpWidget({ post }) {
       </div>
 
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      {closed && <p className="mt-2 text-xs text-slate-500">RSVP is closed.</p>}
     </div>
   )
 }
