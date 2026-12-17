@@ -54,7 +54,12 @@ export default function PostCard({ post }) {
         <div className="mt-4 flex items-center gap-2">
           {!post.has_rsvp && !post.has_poll && <LikeButton post={post} />}
           <ShareButton post={post} />
-          <span className="ml-auto text-sm font-medium text-orange-600">Read more →</span>
+          <Link
+            to={`/post/${post.id}`}
+            className="ml-auto text-sm font-medium text-orange-600 hover:underline"
+          >
+            Read more →
+          </Link>
         </div>
 
         <p className="mt-4 text-xs text-slate-400">
