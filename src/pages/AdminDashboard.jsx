@@ -6,7 +6,6 @@ import Spinner from '../components/Spinner.jsx'
 import MembersTable from '../components/MembersTable.jsx'
 import PostsTable from '../components/PostsTable.jsx'
 import ApprovalToggle from '../components/ApprovalToggle.jsx'
-import Reminders from '../components/Reminders.jsx'
 import { loadPostStats } from '../lib/postStats.js'
 
 export default function AdminDashboard() {
@@ -69,6 +68,29 @@ export default function AdminDashboard() {
     else loadPosts()
   }
 
+  // Per-row "Send reminder" action. Calls the admin-reminder Edge Function
+  // with the post id; targeting/exclusivity are enforced server-side.
+  // Returns the parsed JSON response so RemindCell can show inline feedback.
+  async function remindPost(post) {
+    const session = await supabase.auth.getSession()
+    const token = session.data.session?.access_token
+    if (!token) throw new Error('Not signed in as admin')
+    const res = await fetch(
+      `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-reminder`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ post_id: post.id }),
+      }
+    )
+    const data = await res.json().catch(() => null)
+    if (!res.ok) throw new Error(data?.error || data?.message || `HTTP ${res.status}`)
+    return data
+  }
+
   const tabBtn = (name) =>
     `flex-1 rounded-md px-3 py-2 ${tab === name ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500'}`
 
@@ -94,9 +116,6 @@ export default function AdminDashboard() {
         <button onClick={() => setTab('posts')} className={tabBtn('posts')}>
           Posts
         </button>
-        <button onClick={() => setTab('reminders')} className={tabBtn('reminders')}>
-          Reminders
-        </button>
         <button onClick={() => setTab('settings')} className={tabBtn('settings')}>
           Settings
         </button>
@@ -113,12 +132,10 @@ export default function AdminDashboard() {
 
       {tab === 'posts' &&
         (posts ? (
-          <PostsTable posts={posts} busyId={busyId} onDelete={deletePost} />
+          <PostsTable posts={posts} busyId={busyId} onDelete={deletePost} onRemind={remindPost} />
         ) : (
           <Spinner label="Loading posts…" />
         ))}
-
-      {tab === 'reminders' && <Reminders />}
 
       {tab === 'settings' && <ApprovalToggle />}
     </div>

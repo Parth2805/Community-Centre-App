@@ -27,7 +27,32 @@ if (VAPID_PUBLIC && VAPID_PRIVATE) {
   webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC, VAPID_PRIVATE);
 }
 
-serve(async (req: Request) => {
+// CORS: this function is called cross-origin from the browser admin UI
+// (the Remind action in the Posts table), so every response — including the OPTIONS preflight —
+// must carry the right Access-Control-* headers. We wrap the real handler
+// below so headers are attached uniformly.
+function withCors(req: Request, res: Response): Response {
+  const headers = new Headers(res.headers);
+  const origin = req.headers.get("Origin");
+  if (origin) {
+    headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Access-Control-Allow-Headers", "authorization, x-client-info, apikey, content-type");
+    headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+    headers.set("Access-Control-Expose-Headers", "*");
+  }
+  return new Response(res.body, {
+    status: res.status,
+    statusText: res.statusText,
+    headers,
+  });
+}
+
+serve(async (req: Request) => withCors(req, await handler(req)));
+
+async function handler(req: Request): Promise<Response> {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204 });
+  }
   if (req.method !== "POST") {
     return new Response("Method not allowed", { status: 405 });
   }
@@ -98,11 +123,11 @@ serve(async (req: Request) => {
   let targetUserIds: string[] = [];
   const createdById: string | null = post.created_by ?? null;
 
-  const { data: allProfiles, error: profErr } = await supabase
+  const { data: allProfiles, error: listErr } = await supabase
     .from("profiles")
     .select("id")
     .eq("status", "approved");
-  if (profErr) return new Response(profErr.message, { status: 500 });
+  if (listErr) return new Response(listErr.message, { status: 500 });
 
   const allApproved = (allProfiles || []).map((p: { id: string }) => p.id);
 
@@ -167,4 +192,4 @@ serve(async (req: Request) => {
   }
 
   return Response.json({ sent, expired: gone.length });
-});
+}

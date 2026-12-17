@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { whoLiked } from '../lib/names.js'
 import { useHold } from '../lib/useHold.js'
+import { isPast } from '../utils/format.js'
 import { roleNameClass } from '../utils/roles.js'
 
 const btn = 'rounded-md px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-50'
@@ -62,10 +63,66 @@ function HoldChip({ tip, label, rows, emptyText, open, onOpen, onClose }) {
   )
 }
 
+// Per-row "Send reminder" cell. The actual fetch lives in the parent
+// (AdminDashboard.remindPost) — this component just tracks per-row
+// busy/result/error state and renders the button + inline feedback.
+// Feedback stays visible until the admin triggers the next action.
+function RemindCell({ post, onRemind }) {
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState(null)
+  const [error, setError] = useState(null)
+
+  const closed =
+    (post.has_rsvp && isPast(post.rsvp_closes_at)) ||
+    (post.has_poll && isPast(post.poll_closes_at))
+
+  const tip = post.has_rsvp
+    ? `Notify approved members who haven't RSVP'd yet`
+    : post.has_poll
+      ? `Notify approved members who haven't voted yet`
+      : 'Notify all approved members'
+
+  async function send() {
+    setBusy(true)
+    setResult(null)
+    setError(null)
+    try {
+      const data = await onRemind(post)
+      setResult(data)
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <td className="px-4 py-3">
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={send}
+          title={closed ? `${tip} — note: already closed` : tip}
+          className={`${btn} bg-sky-100 text-sky-700 hover:bg-sky-200 disabled:opacity-50`}
+        >
+          {busy ? 'Sending…' : 'Send'}
+        </button>
+        {result && (
+          <span className="whitespace-nowrap text-xs text-green-700">
+            ✓ {result.sent !== undefined ? `${result.sent} sent` : 'OK'}
+          </span>
+        )}
+        {error && <span className="whitespace-nowrap text-xs text-red-600">✗ {error}</span>}
+      </div>
+    </td>
+  )
+}
+
 // Table of posts with activity counts and edit / delete actions.
 // Desktop: hover a chip in the Activity column for its breakdown.
 // Touch: hold a chip to open the full list. Headline links to the public post.
-export default function PostsTable({ posts, busyId, onDelete }) {
+export default function PostsTable({ posts, busyId, onDelete, onRemind }) {
   const [open, setOpen] = useState(null) // { id, kind } — at most one revealed list at a time
 
   if (posts.length === 0) {
@@ -84,6 +141,7 @@ export default function PostsTable({ posts, busyId, onDelete }) {
             <th className="px-4 py-3">Headline</th>
             <th className="px-4 py-3">Activity</th>
             <th className="px-4 py-3">By</th>
+            <th className="px-4 py-3">Remind</th>
             <th className="px-4 py-3 text-right">Actions</th>
           </tr>
         </thead>
@@ -162,6 +220,7 @@ export default function PostsTable({ posts, busyId, onDelete }) {
                   )}
                 </td>
                 <td className={`px-4 py-3 font-medium ${roleNameClass(p.profiles?.role)}`}>{p.profiles?.full_name || <span className="italic text-slate-400">—</span>}</td>
+                <RemindCell post={p} onRemind={onRemind} />
                 <td className="px-4 py-3">
                   <div className="flex justify-end gap-1.5">
                     <Link to={`/admin/edit/${p.id}`} className={`${btn} bg-slate-100 text-slate-700 hover:bg-slate-200`}>
