@@ -74,9 +74,14 @@ export default function PostDetail() {
         ← Back to home
       </Link>
 
-      <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <article className="rounded-2xl border border-slate-200 bg-white shadow-sm">
         {post.image_url && (
-          <img src={post.image_url} alt="" className="h-64 w-full object-cover" loading="lazy" />
+          <img
+            src={post.image_url}
+            alt=""
+            className="w-full h-auto max-h-[75vh] object-contain bg-slate-900/5"
+            loading="eager"
+          />
         )}
 
         <div className="p-5">
