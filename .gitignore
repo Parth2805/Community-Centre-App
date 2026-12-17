@@ -13,3 +13,6 @@ dev-dist
 # Logs & OS
 *.log
 .DS_Store
+
+# Local-only preview pages
+preview/

@@ -12,3 +12,27 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
+
+/* --- Design tokens for the approved "Full pages" look (preview/backgrounds.html) --- */
+
+/* A1 base: cream wash with a faint ॐ scatter (~5% opacity) tiled every 64px. */
+.page-bg {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ctext x='32' y='42' font-size='30' text-anchor='middle' fill='%23c2410c' fill-opacity='0.05' font-family='Nirmala UI,Tahoma,serif'%3Eॐ%3C/text%3E%3C/svg%3E"),
+    linear-gradient(to bottom, #fff7ed 0%, #fffbeb 55%, #ffffff 100%);
+}
+
+/* Signature gradient band (top of page, edge of footer). */
+.strip {
+  background: linear-gradient(90deg, #f97316, #f59e0b 30%, #fb7185 60%, #f59e0b 85%, #f97316);
+}
+
+/* Faint white diamond motif — used inside the terracotta CTA band. */
+.bg-pattern-light {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cpath d='M22 2L42 22L22 42L2 22Z' fill='none' stroke='%23ffffff' stroke-opacity='0.10'/%3E%3Ccircle cx='22' cy='22' r='1.5' fill='%23ffffff' fill-opacity='0.08'/%3E%3C/svg%3E");
+}
+
+/* Closing CTA band. */
+.bg-terracotta {
+  background: linear-gradient(135deg, #9a3412, #c2410c 55%, #ea580c);
+}

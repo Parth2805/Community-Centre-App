@@ -43,7 +43,9 @@ export default function App() {
   }, [user, profile?.status, loading])
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <div className="page-bg min-h-screen flex flex-col text-slate-900">
+      {/* Signature gradient band along the very top edge (approved design). */}
+      <div className="strip h-1.5" aria-hidden="true" />
       {/* Catches the fragment Supabase leaves after an email-confirm redirect
           (dead link → /login notice, good link → session + /pending). */}
       <AuthRedirectHandler />
