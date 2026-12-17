@@ -29,6 +29,8 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         icons: [
+          { src: 'icon-180.png', sizes: '180x180', type: 'image/png', purpose: 'any' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
           { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' },
         ],
       },
