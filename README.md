@@ -138,6 +138,44 @@ few seconds. Clicking it opens the post.
 
 ---
 
+## Future work / TODO
+
+### Notification prompt UX (parked 2026-12)
+
+**Background:** the notification permission prompt can appear on every
+login. This is *not* a code bug — `src/lib/push.js` correctly asks only when
+`Notification.permission === 'default'`. The repeat prompt means the browser
+isn't persisting the decision, typically caused by:
+
+- **Origin mismatch** — permission is stored per origin: `localhost:5173`
+  (dev) ≠ production domain. Allowing it on one does not carry to the other.
+- **Chrome/Edge auto-revocation** — after ~30 days with no notification
+  displayed, permission silently reverts to `'default'` (a low-traffic
+  community hits this easily).
+- **Incognito** — permission decisions never persist there.
+- **Android PWA standalone context** — the installed app may report
+  `'default'` until notifications are enabled in the OS settings
+  (long-press icon → App info → Notifications → Enable).
+
+**Diagnose:** open `chrome://settings/content/notifications` (or the Safari /
+Edge equivalent) while signed in, and check the entry for the exact origin in
+the URL bar (log `location.origin` + `Notification.permission` in the console).
+
+**Planned improvements** (`src/App.jsx` L34–43, `src/lib/push.js` L27–64):
+
+1. Replace the silent auto-prompt with an explicit in-app opt-in banner
+   ("Enable notifications so you never miss an event — [Enable] / [Not now]"),
+   with a `localStorage` flag (e.g. `notif_prompt_dismissed`) so "Not now"
+   doesn't re-nag.
+2. Add `console.debug('[push]', location.origin, Notification.permission)`
+   in `subscribeToPush` for self-diagnosis.
+3. Android PWA hint: detect `display-mode: standalone` + permission
+   `'default'` → point the user to the OS-level notification settings.
+4. Minor: the `denied` branch in `App.jsx` re-runs `unsubscribeFromPush(user.id)`
+   (a DB delete) on every visit — guard it (once-per-session or `localStorage`).
+
+---
+
 ## Roadmap (deferred)
 Gujarati localization (all copy is centralized in `config.js` + components), hall-booking,
 photo gallery, Capacitor app-store listing.
