@@ -1,9 +1,9 @@
 import { createClient } from '@supabase/supabase-js'
 
-const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_ANON_KEY
-)
+const key =
+  process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY
+
+const supabase = createClient(process.env.VITE_SUPABASE_URL, key)
 
 // Daily keep-alive (see the cron schedule in vercel.json): one tiny query
 // keeps the Supabase free-tier project from pausing after ~a week idle.
