@@ -30,6 +30,7 @@ export default function AdminDashboard() {
     const { data, error } = await supabase
       .from('posts')
       .select('*, profiles!posts_created_by_fkey(full_name, role)')
+      .order('is_pinned', { ascending: false })
       .order('created_at', { ascending: false })
     if (error) {
       setError(error.message)
@@ -63,6 +64,18 @@ export default function AdminDashboard() {
   async function deletePost(row) {
     setBusyId('post-' + row.id)
     const { error } = await supabase.from('posts').delete().eq('id', row.id)
+    setBusyId(null)
+    if (error) setError(error.message)
+    else loadPosts()
+  }
+
+  // Per-row Pin/Unpin: flips posts.is_pinned so the feed sorts pinned first.
+  async function togglePin(row) {
+    setBusyId('pin-' + row.id)
+    const { error } = await supabase
+      .from('posts')
+      .update({ is_pinned: !row.is_pinned })
+      .eq('id', row.id)
     setBusyId(null)
     if (error) setError(error.message)
     else loadPosts()
@@ -132,7 +145,13 @@ export default function AdminDashboard() {
 
       {tab === 'posts' &&
         (posts ? (
-          <PostsTable posts={posts} busyId={busyId} onDelete={deletePost} onRemind={remindPost} />
+          <PostsTable
+            posts={posts}
+            busyId={busyId}
+            onDelete={deletePost}
+            onRemind={remindPost}
+            onTogglePin={togglePin}
+          />
         ) : (
           <Spinner label="Loading posts…" />
         ))}

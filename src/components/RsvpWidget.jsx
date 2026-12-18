@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { namesById, whoLiked } from '../lib/names.js'
 import { formatDateTime, isPast } from '../utils/format.js'
 import { useHold } from '../lib/useHold.js'
+import { useTableRealtime } from '../lib/useTableRealtime.js'
 
 const OPTIONS = [
   { value: 'yes', label: 'Yes, I\u2019ll come', active: 'bg-green-600 text-white border-green-600' },
@@ -47,6 +48,14 @@ export default function RsvpWidget({ post }) {
   useEffect(() => {
     load()
   }, [load])
+
+  // Live counts: reload when anyone else RSVPs on this post (see
+  // 0012_realtime_counts.sql for the publication).
+  useTableRealtime({
+    table: 'rsvps',
+    filter: `post_id=eq.${post.id}`,
+    reload: load,
+  })
 
   async function choose(answer) {
     if (!canRespond) return

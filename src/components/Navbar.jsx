@@ -116,6 +116,14 @@ export default function Navbar() {
             Home
           </NavLink>
           <NavLink
+            to="/events"
+            className={({ isActive }) =>
+              `${linkBase} ${isActive ? 'bg-orange-50 text-orange-700' : 'text-slate-600 hover:bg-slate-100'}`
+            }
+          >
+            Events
+          </NavLink>
+          <NavLink
             to="/about"
             className={({ isActive }) =>
               `${linkBase} ${isActive ? 'bg-orange-50 text-orange-700' : 'text-slate-600 hover:bg-slate-100'}`

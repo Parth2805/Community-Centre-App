@@ -27,9 +27,19 @@ export default function PostCard({ post }) {
           />
         )}
         <div className="p-5 pb-3">
-          <h2 className="text-xl font-semibold tracking-tight text-slate-900 transition-colors group-hover:text-orange-700">
-            {post.headline}
-          </h2>
+          <div className="flex items-start gap-2">
+            {post.is_pinned && (
+              <span
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-orange-100 px-2 py-0.5 text-[11px] font-semibold text-orange-700"
+                title="Pinned to the top of the feed"
+              >
+                📌 Pinned
+              </span>
+            )}
+            <h2 className="flex-1 text-xl font-semibold tracking-tight text-slate-900 transition-colors group-hover:text-orange-700">
+              {post.headline}
+            </h2>
+          </div>
 
           {(post.event_date || post.location) && (
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">

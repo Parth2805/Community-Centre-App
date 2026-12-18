@@ -9,6 +9,7 @@ import { RequireAuth, RequireAdmin } from './components/guards.jsx'
 import AuthRedirectHandler from './components/AuthRedirectHandler.jsx'
 import InstallPrompt from './components/InstallPrompt.jsx'
 import Home from './pages/Home.jsx'
+import Events from './pages/Events.jsx'
 import About from './pages/About.jsx'
 import PostDetail from './pages/PostDetail.jsx'
 import Login from './pages/Login.jsx'
@@ -60,6 +61,7 @@ export default function App() {
       <main className="flex-1">
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/events" element={<Events />} />
           <Route path="/about" element={<About />} />
           <Route path="/post/:id" element={<PostDetail />} />
           <Route path="/login" element={<Login />} />

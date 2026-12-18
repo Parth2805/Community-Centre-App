@@ -12,8 +12,11 @@ Admins publish news/events (headline, image, description) with optional **polls*
 ## Features
 - 🔐 Email + password auth, `pending → approved` gate, ban/demote from the dashboard
 - 📰 Admin-only news & events feed with image upload
+- 📌 Pinned posts — admins pin from the posts table; pinned posts sort to the top of the feed
 - 📊 Polls (single or multi-choice, one-vote-per-user, live tally, optional auto-close)
 - ✅ RSVP (yes / maybe / no, changeable, live counts)
+- 📈 Live counts — poll & RSVP results update in real time via Supabase Realtime
+- 📅 Events calendar — month-grid `/events` page (dots, today highlighted, ←/→ to flip months)
 - 📲 Installable PWA (home-screen icon, offline shell) + About/centre page
 - 🔒 All authorization enforced in Postgres via Row Level Security — nothing sensitive in the client
 
@@ -91,11 +94,16 @@ Install the PWA by opening the site → browser menu → **Install app** / **Add
 ```
 src/
   components/     UI: Navbar, PostCard, PollWidget, RsvpWidget, PostForm, tables, guards
-  pages/          Home, Login, Signup, PendingApproval, AdminDashboard, NewPost, EditPost, About
+  pages/          Home, Events, Login, Signup, PendingApproval, AdminDashboard, NewPost, EditPost, About
   context/        AuthContext (session + profile)
-  lib/            supabase client, site config
-supabase/migrations/   SQL: schema, RLS, storage  (run these in the SQL editor)
+  lib/            supabase client, site config, useTableRealtime (live poll/RSVP counts)
+supabase/migrations/   SQL: schema, RLS, storage, realtime  (run these in the SQL editor)
 ```
+
+> **Realtime:** `supabase/migrations/0012_realtime_counts.sql` adds the `rsvps`
+> and `poll_votes` tables to the default Realtime publication so the poll and
+> RSVP widgets update the moment anyone votes/RSVPs (RLS still filters the
+> broadcast to approved members). Run it once from the SQL editor.
 
 ## Data model
 - `profiles` — user + `role` (admin/member) + `status` (pending/approved/banned)

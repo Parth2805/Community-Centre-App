@@ -119,10 +119,44 @@ function RemindCell({ post, onRemind }) {
   )
 }
 
+// Per-row Pin/Unpin cell. Pinned posts sort to the top of the feed.
+// The actual fetch lives in the parent (AdminDashboard.togglePin) — this
+// component just tracks busy state and renders the toggle button.
+function PinCell({ post, onTogglePin }) {
+  const [busy, setBusy] = useState(false)
+
+  async function toggle() {
+    setBusy(true)
+    try {
+      await onTogglePin(post)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <td className="px-4 py-3">
+      <button
+        type="button"
+        disabled={busy}
+        onClick={toggle}
+        title={post.is_pinned ? 'Unpin from the top of the feed' : 'Pin to the top of the feed'}
+        className={`${btn} ${
+          post.is_pinned
+            ? 'bg-orange-100 text-orange-700 hover:bg-orange-200'
+            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+        } disabled:opacity-50`}
+      >
+        {busy ? '…' : post.is_pinned ? '📌 Pinned' : 'Pin'}
+      </button>
+    </td>
+  )
+}
+
 // Table of posts with activity counts and edit / delete actions.
 // Desktop: hover a chip in the Activity column for its breakdown.
 // Touch: hold a chip to open the full list. Headline links to the public post.
-export default function PostsTable({ posts, busyId, onDelete, onRemind }) {
+export default function PostsTable({ posts, busyId, onDelete, onRemind, onTogglePin }) {
   const [open, setOpen] = useState(null) // { id, kind } — at most one revealed list at a time
 
   if (posts.length === 0) {
@@ -141,6 +175,7 @@ export default function PostsTable({ posts, busyId, onDelete, onRemind }) {
             <th className="px-4 py-3">Headline</th>
             <th className="px-4 py-3">Activity</th>
             <th className="px-4 py-3">By</th>
+            <th className="px-4 py-3">Pin</th>
             <th className="px-4 py-3">Remind</th>
             <th className="px-4 py-3 text-right">Actions</th>
           </tr>
@@ -220,6 +255,7 @@ export default function PostsTable({ posts, busyId, onDelete, onRemind }) {
                   )}
                 </td>
                 <td className={`px-4 py-3 font-medium ${roleNameClass(p.profiles?.role)}`}>{p.profiles?.full_name || <span className="italic text-slate-400">—</span>}</td>
+                <PinCell post={p} onTogglePin={onTogglePin} />
                 <RemindCell post={p} onRemind={onRemind} />
                 <td className="px-4 py-3">
                   <div className="flex justify-end gap-1.5">

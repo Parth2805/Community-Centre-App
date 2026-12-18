@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { formatDateTime, isPast } from '../utils/format.js'
 import { namesById, whoLiked } from '../lib/names.js'
 import { useHold } from '../lib/useHold.js'
+import { useTableRealtime } from '../lib/useTableRealtime.js'
 
 // A single-choice or multi-choice poll. Enforces one-vote-per-user for
 // single-choice via the unique index in 0010_poll_one_vote.sql: casting a
@@ -36,6 +37,14 @@ export default function PollWidget({ post }) {
   useEffect(() => {
     load()
   }, [load])
+
+  // Live results: reload when anyone else votes on this post (see
+  // 0012_realtime_counts.sql for the publication).
+  useTableRealtime({
+    table: 'poll_votes',
+    filter: `post_id=eq.${post.id}`,
+    reload: load,
+  })
 
   const counts = options.reduce((acc, opt) => {
     acc[opt] = votes.filter((v) => v.option === opt).length
