@@ -59,7 +59,10 @@ Fill in `.env` with your Supabase **URL** and **anon key**
 > **Free-tier gotcha:** Supabase pauses a project after ~1 week of inactivity.
 > The app's regular use keeps it awake; if you expect idle weeks, set a
 > [site ping](https://supabase.com/docs/guides/platform/limits#project-pause) or a cron that
-> hits your deployed site.
+> hits your deployed site. A Vercel Cron is already configured for this:
+> `vercel.json` schedules `api/health.js` daily, which runs one tiny query
+> against the database. For the cron to run, enable **Vercel Cron Jobs** on
+> your project's free plan and make sure the deployment includes these files.
 
 ---
 
@@ -98,7 +101,7 @@ supabase/migrations/   SQL: schema, RLS, storage  (run these in the SQL editor)
 ## Data model
 - `profiles` — user + `role` (admin/member) + `status` (pending/approved/banned)
 - `posts` — headline, description, image, event date/location, poll & RSVP flags
-- `poll_votes` — one row per (post, user, option); single-choice enforced by clearing prior votes
+- `poll_votes` — one row per (post, user, option); single-choice polls are limited to one row per user by the unique index in `supabase/migrations/0010_poll_one_vote.sql` (multi-choice keeps one row per option)
 - `rsvps` — one row per (post, user) with answer yes/no/maybe
 
 ---
@@ -171,8 +174,10 @@ the URL bar (log `location.origin` + `Notification.permission` in the console).
    in `subscribeToPush` for self-diagnosis.
 3. Android PWA hint: detect `display-mode: standalone` + permission
    `'default'` → point the user to the OS-level notification settings.
-4. Minor: the `denied` branch in `App.jsx` re-runs `unsubscribeFromPush(user.id)`
-   (a DB delete) on every visit — guard it (once-per-session or `localStorage`).
+4. ~~Minor: the `denied` branch in `App.jsx` re-runs `unsubscribeFromPush(user.id)`
+   (a DB delete) on every visit — guard it (once-per-session or `localStorage`).~~
+   **Done** — `App.jsx` now stores a `push_cleanup_done` flag keyed by user id,
+   so the cleanup happens once per browser.
 
 ---
 

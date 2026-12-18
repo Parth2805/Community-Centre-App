@@ -6,7 +6,8 @@ import { namesById, whoLiked } from '../lib/names.js'
 import { useHold } from '../lib/useHold.js'
 
 // A single-choice or multi-choice poll. Enforces one-vote-per-user for
-// single-choice by clearing the user's previous votes before casting a new one.
+// single-choice via the unique index in 0010_poll_one_vote.sql: casting a
+// vote is a single atomic upsert, so a double-tap can't leave two votes.
 export default function PollWidget({ post }) {
   const { profile } = useAuth()
   const [votes, setVotes] = useState([])
@@ -64,13 +65,16 @@ export default function PollWidget({ post }) {
             .insert({ post_id: post.id, option, user_id: profile.id })
         }
       } else {
-        // Single choice: replace whatever I had with this option.
+        // Single choice: replace whatever I had with this option, atomically.
+        // The unique index in 0010_poll_one_vote.sql guarantees one row per
+        // user on single-choice polls, so upsert (ignore on conflict) is one
+        // safe request — no delete-then-insert race window.
         await supabase
           .from('poll_votes')
-          .delete()
-          .eq('post_id', post.id)
-          .eq('user_id', profile.id)
-        await supabase.from('poll_votes').insert({ post_id: post.id, option, user_id: profile.id })
+          .upsert({ post_id: post.id, option, user_id: profile.id }, {
+            onConflict: 'post_id,user_id',
+            ignoreDuplicates: true,
+          })
       }
       await load()
     } catch (e) {

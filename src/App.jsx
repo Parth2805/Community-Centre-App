@@ -29,13 +29,18 @@ export default function App() {
 
   // Web Push: silently subscribe signed-in approved members so they get a
   // notification whenever an admin publishes a new post. If the member
-  // revokes permission, clean up their saved subscriptions.
+  // revokes permission, clean up their saved subscriptions — once per
+  // browser (localStorage flag) so the denied branch doesn't hit the DB
+  // on every visit.
   const { user, profile, loading } = useAuth()
   useEffect(() => {
     if (loading || !user) return
     if (typeof Notification === 'undefined') return
     if (Notification.permission === 'denied') {
-      unsubscribeFromPush(user.id).catch(() => {})
+      if (localStorage.getItem('push_cleanup_done') !== user.id) {
+        localStorage.setItem('push_cleanup_done', user.id)
+        unsubscribeFromPush(user.id).catch(() => {})
+      }
       return
     }
     if (profile?.status !== 'approved') return
