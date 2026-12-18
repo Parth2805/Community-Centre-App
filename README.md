@@ -60,9 +60,8 @@ Fill in `.env` with your Supabase **URL** and **anon key**
 > The app's regular use keeps it awake; if you expect idle weeks, set a
 > [site ping](https://supabase.com/docs/guides/platform/limits#project-pause) or a cron that
 > hits your deployed site. A Vercel Cron is already configured for this:
-> `vercel.json` schedules `api/health.js` daily, which runs one tiny query
-> against the database. For the cron to run, enable **Vercel Cron Jobs** on
-> your project's free plan and make sure the deployment includes these files.
+> `vercel.json` schedules `/api/health` daily (see `api/health.js`), which runs one tiny query
+> against the database. It works on the free plan — no paid add-on needed.
 
 ---
 

@@ -20,3 +20,5 @@ supabase/.branches
 
 # Local-only preview pages
 preview/
+.vercel
+.env*
